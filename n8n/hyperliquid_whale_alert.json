@@ -1,0 +1,189 @@
+{
+  "name": "Hyperliquid whale alert → Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      },
+      "id": "0d6b8e01-1a2b-4c3d-8e4f-000000000001",
+      "name": "Every 15 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -540,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/kgy7247~hyperliquid-whale-funding-scanner/run-sync-get-dataset-items?maxTotalChargeUsd=0.10&clean=true&format=json",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"mode\": \"whales\",\n  \"leaderboardSortBy\": \"monthPnl\",\n  \"whaleLimit\": 10,\n  \"maxPositionsPerWallet\": 3,\n  \"minAccountValueUsd\": 100000,\n  \"minPositionValueUsd\": 1000000\n}",
+        "options": {
+          "timeout": 300000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "0d6b8e01-1a2b-4c3d-8e4f-000000000002",
+      "name": "Run Hyperliquid scanner",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -320,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Apify API token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// The Apify endpoint returns a JSON array. n8n may hand it over as one array\n// item or split it already — normalise both shapes into one item per row.\nconst rows = [];\nfor (const item of $input.all()) {\n  const json = item.json;\n  if (Array.isArray(json)) rows.push(...json);\n  else if (Array.isArray(json?.data)) rows.push(...json.data);\n  else rows.push(json);\n}\nreturn rows.map((json) => ({ json }));"
+      },
+      "id": "0d6b8e01-1a2b-4c3d-8e4f-000000000003",
+      "name": "Normalise rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-whale-position",
+              "leftValue": "={{ $json.recordType }}",
+              "rightValue": "whale_position",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "cond-big-notional",
+              "leftValue": "={{ $json.positionValueUsd }}",
+              "rightValue": 5000000,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0d6b8e01-1a2b-4c3d-8e4f-000000000004",
+      "name": "Position over $5M?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        120,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0000000000",
+          "mode": "list",
+          "cachedResultName": "#trading-alerts"
+        },
+        "text": "=🐋 Hyperliquid whale position\n*{{ $json.coin }}* {{ $json.side }} · {{ $json.positionValueUsd.toLocaleString('en-US', {style: 'currency', currency: 'USD', maximumFractionDigits: 0}) }}\nwallet {{ $json.walletShort }} ({{ $json.walletLabel || 'unnamed' }}, rank {{ $json.leaderboardRank || 'n/a' }})\nentry {{ $json.entryPrice }} → mark {{ $json.markPrice }} · {{ $json.leverage }}x {{ $json.leverageType }}\nliquidation {{ $json.liquidationPrice }} ({{ $json.liquidationDistancePct }}% away)\nuPnL {{ $json.positionUnrealizedPnlUsd }} · funding APR {{ $json.coinFundingAprPct }}%\n{{ $json.profileUrl }}",
+        "otherOptions": {}
+      },
+      "id": "0d6b8e01-1a2b-4c3d-8e4f-000000000005",
+      "name": "Post to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        360,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Every 15 minutes": {
+      "main": [
+        [
+          {
+            "node": "Run Hyperliquid scanner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Hyperliquid scanner": {
+      "main": [
+        [
+          {
+            "node": "Normalise rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalise rows": {
+      "main": [
+        [
+          {
+            "node": "Position over $5M?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Position over $5M?": {
+      "main": [
+        [
+          {
+            "node": "Post to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false
+}

@@ -1,0 +1,263 @@
+[
+  {
+    "recordType": "pair",
+    "capturedAt": "2026-12-17T11:11:56Z",
+    "mode": "trending_boosts",
+    "discoveredVia": "token-boosts/top",
+    "chainId": "robinhood",
+    "chainName": "Robinhood",
+    "dexId": "uniswap",
+    "pairAddress": "0xbB28952f37EADeC7459374413558666B5688A789",
+    "pairUrl": "https://dexscreener.com/robinhood/0xbb28952f37eadec7459374413558666b5688a789",
+    "baseTokenAddress": "0xc4a5be0Df0Fd20127aA554cCCb3999F19f1F66d8",
+    "baseTokenSymbol": "NANA",
+    "baseTokenName": "Banana Cat",
+    "quoteTokenAddress": "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73",
+    "quoteTokenSymbol": "WETH",
+    "priceUsd": 2.021e-06,
+    "priceNative": 1.41e-09,
+    "fdvUsd": 2021656,
+    "marketCapUsd": 2021656,
+    "liquidityUsd": 141445.75,
+    "liquidityBase": 34982641261,
+    "liquidityQuote": 49.3588,
+    "liquidityToFdvRatio": 0.07,
+    "volumeM5Usd": 118.3,
+    "volumeH1Usd": 9113.8,
+    "volumeH6Usd": 157967.89,
+    "volumeH24Usd": 420325.17,
+    "volumeToLiquidityH24": 2.9716,
+    "priceChangeM5Pct": 1.03,
+    "priceChangeH1Pct": 3.61,
+    "priceChangeH6Pct": 57.26,
+    "priceChangeH24Pct": 62.28,
+    "buysM5": 7,
+    "sellsM5": 3,
+    "buysH1": 51,
+    "sellsH1": 32,
+    "buysH6": 514,
+    "sellsH6": 433,
+    "buysH24": 1686,
+    "sellsH24": 1279,
+    "tradesH24": 2965,
+    "sellsPerBuyH24": 0.759,
+    "sellsPerBuyH1": 0.627,
+    "pairCreatedAt": "2026-12-14T19:11:09Z",
+    "pairAgeHours": 64.01,
+    "boostsActive": 10,
+    "boostTotalAmount": 10,
+    "boostFeed": "token-boosts/top",
+    "profileUpdatedAt": null,
+    "tokenDescription": "$NANA on Robinhood Chain",
+    "website": "https://www.ilovebananacat.com",
+    "twitter": "https://x.com/ilovebananacat",
+    "telegram": null,
+    "imageUrl": "https://cdn.dexscreener.com/cms/images/3RawfciUWq9Xl0zd?width=800&height=800&quality=95&format=auto",
+    "riskScore": 4,
+    "riskLevel": "LOW",
+    "riskFlags": [
+      "YOUNG_PAIR"
+    ],
+    "riskFactors": [
+      {
+        "code": "YOUNG_PAIR",
+        "label": "Pair is less than 72h old",
+        "points": 4,
+        "evidence": {
+          "pairAgeHours": 64.01
+        }
+      }
+    ]
+  },
+  {
+    "recordType": "pair",
+    "capturedAt": "2026-12-17T11:11:56Z",
+    "mode": "trending_boosts",
+    "discoveredVia": "token-boosts/top",
+    "chainId": "solana",
+    "chainName": "Solana",
+    "dexId": "pumpswap",
+    "pairAddress": "DLLmWjmFYRZmBwSbniwtfDkrpkG5RL1GSnXAXyoEK9JD",
+    "pairUrl": "https://dexscreener.com/solana/dllmwjmfyrzmbwsbniwtfdkrpkg5rl1gsnxaxyoek9jd",
+    "baseTokenAddress": "ASQAXq3M6N7WKJHdKNFUJMPfRcBCfpjR6qXFRnNjHPAY",
+    "baseTokenSymbol": "HPAY",
+    "baseTokenName": "HOSTPAY",
+    "quoteTokenAddress": "So11111111111111111111111111111111111111112",
+    "quoteTokenSymbol": "SOL",
+    "priceUsd": 4.719e-05,
+    "priceNative": 8.318e-07,
+    "fdvUsd": 47120,
+    "marketCapUsd": 47120,
+    "liquidityUsd": 12767.16,
+    "liquidityBase": 144978912,
+    "liquidityQuote": 104.4495,
+    "liquidityToFdvRatio": 0.2709,
+    "volumeM5Usd": null,
+    "volumeH1Usd": 50.3,
+    "volumeH6Usd": 420.24,
+    "volumeH24Usd": 851.58,
+    "volumeToLiquidityH24": 0.0667,
+    "priceChangeM5Pct": null,
+    "priceChangeH1Pct": 1.97,
+    "priceChangeH6Pct": 12.93,
+    "priceChangeH24Pct": 12.1,
+    "buysM5": 0,
+    "sellsM5": 0,
+    "buysH1": 4,
+    "sellsH1": 1,
+    "buysH6": 22,
+    "sellsH6": 3,
+    "buysH24": 28,
+    "sellsH24": 13,
+    "tradesH24": 41,
+    "sellsPerBuyH24": 0.464,
+    "sellsPerBuyH1": 0.25,
+    "pairCreatedAt": "2026-12-04T12:34:57Z",
+    "pairAgeHours": 310.62,
+    "boostsActive": 10,
+    "boostTotalAmount": 10,
+    "boostFeed": "token-boosts/top",
+    "profileUpdatedAt": null,
+    "tokenDescription": "**HOSTPAY ($HPAY)** is the native ecosystem token powering HOSTPAY, a Solana-based token launchpad built around real utility, developer rewards and community participation.\n\nThe HOSTPAY Token Factory allows developers to launch their own tokens and connect them to an existing Solana Host Community.\n\nTrading activity generates qualifying platform fees, with eligible net revenue allocated as follows:\n\n🚀 **40% — Token Developers**\n💎 **30% — HPAY Holders**\n🏦 **20% — Treasury & Operations**\n🤝 **10% — Host Communities**\n\nThe HPAY-holder allocation is designed to fund on-market HPAY purchases and proportional distributions to eligible holders, without staking. Rewards depend on actual collected fees, eligibility and successful distributions.\n\n🎁 **20 Million HPAY Developer Promotion**\n\nThe first 100 qualifying unique developers to launch through HOSTPAY are eligible for 100,000 HPAY each, while the first 10 qualifying token bonding completions are eligible for 1 million HPAY each.\n\nHOSTPAY is building a Solana ecosystem where token creation, trading activity and community rewards work together.\n\n**HOSTPAY — Launch. Reward. Grow.**",
+    "website": "https://www.hostpayapp.com/",
+    "twitter": "https://x.com/HOSTPAY_SOL",
+    "telegram": "https://t.me/HOSTPAYOfficial",
+    "imageUrl": "https://cdn.dexscreener.com/cms/images/S_8VGz4HxjOb8SID?width=800&height=800&quality=95&format=auto",
+    "riskScore": 30,
+    "riskLevel": "MEDIUM",
+    "riskFlags": [
+      "THIN_LIQUIDITY",
+      "LOW_TRADE_COUNT",
+      "LOW_TURNOVER"
+    ],
+    "riskFactors": [
+      {
+        "code": "THIN_LIQUIDITY",
+        "label": "Liquidity under $25,000",
+        "points": 12,
+        "evidence": {
+          "liquidityUsd": 12767.16,
+          "thresholdUsd": 25000
+        }
+      },
+      {
+        "code": "LOW_TRADE_COUNT",
+        "label": "41 trades in 24h",
+        "points": 10,
+        "evidence": {
+          "trades24h": 41
+        }
+      },
+      {
+        "code": "LOW_TURNOVER",
+        "label": "24h volume is 0.07x the pool",
+        "points": 8,
+        "evidence": {
+          "volume24hUsd": 851.58,
+          "liquidityUsd": 12767.16,
+          "turnover24h": 0.0667,
+          "threshold": 0.1
+        }
+      }
+    ]
+  },
+  {
+    "recordType": "pair",
+    "capturedAt": "2026-12-17T11:11:56Z",
+    "mode": "trending_boosts",
+    "discoveredVia": "token-boosts/top",
+    "chainId": "solana",
+    "chainName": "Solana",
+    "dexId": "pumpswap",
+    "pairAddress": "4LNzAk2ezBgSaNVtPjdfLTqVdUvhnRrfbqCAX2i4eFhf",
+    "pairUrl": "https://dexscreener.com/solana/4lnzak2ezbgsanvtpjdfltqvduvhnrrfbqcax2i4efhf",
+    "baseTokenAddress": "Gu1CMryCDwkACFnUFYjaCR9QtjvRSURDEPRak2q9pump",
+    "baseTokenSymbol": "PLOG",
+    "baseTokenName": "PLOG",
+    "quoteTokenAddress": "So11111111111111111111111111111111111111112",
+    "quoteTokenSymbol": "SOL",
+    "priceUsd": 4.809e-06,
+    "priceNative": 8.455e-08,
+    "fdvUsd": 4760,
+    "marketCapUsd": 4760,
+    "liquidityUsd": 3388.92,
+    "liquidityBase": 453662454,
+    "liquidityQuote": 21.2197,
+    "liquidityToFdvRatio": 0.712,
+    "volumeM5Usd": 2.37,
+    "volumeH1Usd": 808.16,
+    "volumeH6Usd": 5240.32,
+    "volumeH24Usd": 17141.73,
+    "volumeToLiquidityH24": 5.0582,
+    "priceChangeM5Pct": -0.26,
+    "priceChangeH1Pct": -18.48,
+    "priceChangeH6Pct": -59.26,
+    "priceChangeH24Pct": -78.52,
+    "buysM5": 0,
+    "sellsM5": 1,
+    "buysH1": 25,
+    "sellsH1": 15,
+    "buysH6": 149,
+    "sellsH6": 148,
+    "buysH24": 417,
+    "sellsH24": 420,
+    "tradesH24": 837,
+    "sellsPerBuyH24": 1.007,
+    "sellsPerBuyH1": 0.6,
+    "pairCreatedAt": "2026-12-16T20:33:02Z",
+    "pairAgeHours": 14.65,
+    "boostsActive": 10,
+    "boostTotalAmount": 10,
+    "boostFeed": "token-boosts/top",
+    "profileUpdatedAt": null,
+    "tokenDescription": null,
+    "website": "https://www.plogintel.com/",
+    "twitter": "https://x.com/Plogintel",
+    "telegram": "https://t.me/plogintel_sol",
+    "imageUrl": "https://cdn.dexscreener.com/cms/images/LmQlcaSP91mx8m5Y?width=800&height=800&quality=95&format=auto",
+    "riskScore": 67,
+    "riskLevel": "HIGH",
+    "riskFlags": [
+      "LOW_LIQUIDITY",
+      "VERY_NEW_PAIR",
+      "PRICE_DUMP_24H",
+      "PROMOTED_THIN_MARKET"
+    ],
+    "riskFactors": [
+      {
+        "code": "LOW_LIQUIDITY",
+        "label": "Liquidity under $10,000",
+        "points": 30,
+        "evidence": {
+          "liquidityUsd": 3388.92,
+          "thresholdUsd": 10000
+        }
+      },
+      {
+        "code": "VERY_NEW_PAIR",
+        "label": "Pair is less than 24h old",
+        "points": 10,
+        "evidence": {
+          "pairAgeHours": 14.65
+        }
+      },
+      {
+        "code": "PRICE_DUMP_24H",
+        "label": "Price fell -78.5% in 24h",
+        "points": 15,
+        "evidence": {
+          "priceChangeH24Pct": -78.52
+        }
+      },
+      {
+        "code": "PROMOTED_THIN_MARKET",
+        "label": "Paid DexScreener boost on a pool under $10,000",
+        "points": 12,
+        "evidence": {
+          "boostsActive": 10,
+          "liquidityUsd": 3388.92
+        }
+      }
+    ]
+  }
+]

@@ -1,0 +1,180 @@
+{
+  "name": "SEC Form 4 cluster buy alert → Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "*/30 13-21 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "5f1c2a90-7b11-4c8e-9d21-000000000001",
+      "name": "Every 30 min (US market hours)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -560,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/kgy7247~sec-form4-insider-trading-feed/run-sync-get-dataset-items?maxTotalChargeUsd=0.25&clean=true&format=json",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"transactionCodes\": [\"P\"],\n  \"minTransactionUsd\": 50000,\n  \"onlyClusterBuys\": true,\n  \"clusterWindowDays\": 7,\n  \"includeClusterRows\": true,\n  \"maxFilings\": 150\n}",
+        "options": {
+          "timeout": 300000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "5f1c2a90-7b11-4c8e-9d21-000000000002",
+      "name": "Run SEC Form 4 feed",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -340,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Apify API token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// The Apify endpoint returns a JSON array. n8n may hand it over as one array\n// item or split it already — normalise both shapes into one item per row.\nconst rows = [];\nfor (const item of $input.all()) {\n  const json = item.json;\n  if (Array.isArray(json)) rows.push(...json);\n  else if (Array.isArray(json?.data)) rows.push(...json.data);\n  else rows.push(json);\n}\nreturn rows.map((json) => ({ json }));"
+      },
+      "id": "5f1c2a90-7b11-4c8e-9d21-000000000003",
+      "name": "Normalise rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -120,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-cluster",
+              "leftValue": "={{ $json.recordType }}",
+              "rightValue": "insider_cluster",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "5f1c2a90-7b11-4c8e-9d21-000000000004",
+      "name": "Is a cluster buy?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0000000000",
+          "mode": "list",
+          "cachedResultName": "#trading-alerts"
+        },
+        "text": "=🟢 Insider cluster buy · *{{ $json.ticker }}* ({{ $json.companyName }})\n{{ $json.clusterBuyerCount }} insiders bought {{ $json.clusterTotalUsd.toLocaleString('en-US', {style: 'currency', currency: 'USD', maximumFractionDigits: 0}) }} in the last {{ $json.clusterWindowDays }} days\n{{ $json.clusterBuyers }}\nLatest transaction {{ $json.latestTransactionDate }} · https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={{ $json.cik }}&type=4",
+        "otherOptions": {}
+      },
+      "id": "5f1c2a90-7b11-4c8e-9d21-000000000005",
+      "name": "Post to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        340,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Every 30 min (US market hours)": {
+      "main": [
+        [
+          {
+            "node": "Run SEC Form 4 feed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run SEC Form 4 feed": {
+      "main": [
+        [
+          {
+            "node": "Normalise rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalise rows": {
+      "main": [
+        [
+          {
+            "node": "Is a cluster buy?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is a cluster buy?": {
+      "main": [
+        [
+          {
+            "node": "Post to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false
+}

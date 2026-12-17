@@ -1,0 +1,6 @@
+# Official Apify client for Python — runs the Actors and reads their datasets.
+apify-client>=2.0.0
+
+# Only needed if apify-client is not installed: the examples then call the same
+# Apify REST API directly (run-sync-get-dataset-items).
+requests>=2.28.0
