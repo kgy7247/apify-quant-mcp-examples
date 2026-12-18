@@ -1,0 +1,189 @@
+{
+  "name": "Macro pause window alert → Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      },
+      "id": "8b2d0e08-0001-4a08-8b08-000000000001",
+      "name": "Every 5 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -560,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/kgy7247~macro-economic-calendar-guard/run-sync-get-dataset-items?maxTotalChargeUsd=0.05&clean=true&format=json",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"currencies\": [\n    \"USD\",\n    \"EUR\",\n    \"JPY\"\n  ],\n  \"impacts\": [\n    \"High\"\n  ],\n  \"windowDays\": 1,\n  \"pastDays\": 0,\n  \"riskWindowMinutes\": 30,\n  \"includeSurpriseIndex\": false,\n  \"sortBy\": \"risk\",\n  \"maxEvents\": 20\n}",
+        "options": {
+          "timeout": 300000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "8b2d0e08-0001-4a08-8b08-000000000002",
+      "name": "Run macro calendar guard",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -340,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Apify API token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// The Apify endpoint returns a JSON array. n8n may hand it over as one array\n// item or split it already — normalise both shapes into one item per row.\nconst rows = [];\nfor (const item of $input.all()) {\n  const json = item.json;\n  if (Array.isArray(json)) rows.push(...json);\n  else if (Array.isArray(json?.data)) rows.push(...json.data);\n  else rows.push(json);\n}\nreturn rows.map((json) => ({ json }));"
+      },
+      "id": "8b2d0e08-0001-4a08-8b08-000000000003",
+      "name": "Normalise rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -120,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-event",
+              "leftValue": "={{ $json.recordType }}",
+              "rightValue": "macro_event",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "cond-pause",
+              "leftValue": "={{ $json.tradingAction }}",
+              "rightValue": "PAUSE_NEW_ENTRIES",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "8b2d0e08-0001-4a08-8b08-000000000004",
+      "name": "Inside the pause window?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0000000000",
+          "mode": "list",
+          "cachedResultName": "#trading-alerts"
+        },
+        "text": "=⚠️ Macro pause window · *{{ $json.currency }} — {{ $json.title }}*\n{{ $json.tradingAction }} · release {{ $json.eventTimeUtc }} ({{ $json.minutesUntil }} min) · impact {{ $json.impact }}\nforecast {{ $json.forecast || 'n/a' }} · previous {{ $json.previous || 'n/a' }} · status {{ $json.status }}\nHold new entries around this release.",
+        "otherOptions": {}
+      },
+      "id": "8b2d0e08-0001-4a08-8b08-000000000005",
+      "name": "Post to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        340,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Every 5 minutes": {
+      "main": [
+        [
+          {
+            "node": "Run macro calendar guard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run macro calendar guard": {
+      "main": [
+        [
+          {
+            "node": "Normalise rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalise rows": {
+      "main": [
+        [
+          {
+            "node": "Inside the pause window?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Inside the pause window?": {
+      "main": [
+        [
+          {
+            "node": "Post to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false
+}

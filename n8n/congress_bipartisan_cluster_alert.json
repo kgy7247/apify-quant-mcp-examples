@@ -1,0 +1,160 @@
+{
+  "name": "Congress bipartisan cluster buy alert → Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 12 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "9c3e0f09-0001-4a09-8b09-000000000001",
+      "name": "Weekdays 12:00 UTC",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -560,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/kgy7247~us-congress-stock-trades-feed/run-sync-get-dataset-items?maxTotalChargeUsd=0.25&clean=true&format=json",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"chambers\": [\n    \"house\",\n    \"senate\"\n  ],\n  \"maxFilings\": 50,\n  \"lookbackDays\": 10,\n  \"transactionTypes\": [\n    \"buy\"\n  ],\n  \"bipartisanOnly\": true,\n  \"clusterWindowDays\": 21,\n  \"sortBy\": \"signal\",\n  \"maxResults\": 50\n}",
+        "options": {
+          "timeout": 300000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "9c3e0f09-0001-4a09-8b09-000000000002",
+      "name": "Run Congress trades feed",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -340,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Apify API token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// The Apify endpoint returns a JSON array. n8n may hand it over as one array\n// item or split it already — normalise both shapes into one item per row.\nconst rows = [];\nfor (const item of $input.all()) {\n  const json = item.json;\n  if (Array.isArray(json)) rows.push(...json);\n  else if (Array.isArray(json?.data)) rows.push(...json.data);\n  else rows.push(json);\n}\nreturn rows.map((json) => ({ json }));"
+      },
+      "id": "9c3e0f09-0001-4a09-8b09-000000000003",
+      "name": "Normalise rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -120,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Several rows can carry the same ticker (one per buying member). Keep the highest-scoring\n// row per ticker so the channel gets one alert per cluster.\nconst best = new Map();\nfor (const item of $input.all()) {\n  const row = item.json;\n  if (!row.isBipartisanCluster || !row.ticker) continue;\n  const prev = best.get(row.ticker);\n  if (!prev || (row.congressSignalScore ?? 0) > (prev.congressSignalScore ?? 0)) best.set(row.ticker, row);\n}\nreturn [...best.values()].map((row) => ({ json: {\n  ...row,\n  buyers: (row.clusterTraders || []).map((t) => `${t.name} (${t.party}, $${Number(t.amountMidUsd || 0).toLocaleString('en-US')})`).join('; '),\n} }));"
+      },
+      "id": "9c3e0f09-0001-4a09-8b09-000000000004",
+      "name": "One row per ticker",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0000000000",
+          "mode": "list",
+          "cachedResultName": "#trading-alerts"
+        },
+        "text": "=🏛️ Congress bipartisan cluster buy · *{{ $json.ticker }}* ({{ $json.assetName || $json.ticker }})\n{{ $json.clusterTraderCount }} members of both parties bought inside {{ $json.clusterWindowDays }} days · score {{ $json.congressSignalScore }}\n{{ $json.buyers }}\nCommittee overlap: {{ $json.committeeOverlap ? 'yes' : 'no' }} · latest disclosure {{ $json.disclosureDate }}\n{{ $json.filingUrl }}",
+        "otherOptions": {}
+      },
+      "id": "9c3e0f09-0001-4a09-8b09-000000000005",
+      "name": "Post to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        340,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Weekdays 12:00 UTC": {
+      "main": [
+        [
+          {
+            "node": "Run Congress trades feed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Congress trades feed": {
+      "main": [
+        [
+          {
+            "node": "Normalise rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalise rows": {
+      "main": [
+        [
+          {
+            "node": "One row per ticker",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One row per ticker": {
+      "main": [
+        [
+          {
+            "node": "Post to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false
+}

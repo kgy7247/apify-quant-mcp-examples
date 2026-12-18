@@ -1,0 +1,339 @@
+[
+  {
+    "chamber": "house",
+    "source": "house_clerk",
+    "politicianName": "Josh Gottheimer",
+    "firstName": "Josh",
+    "lastName": "Gottheimer",
+    "party": "Democrat",
+    "partyCode": "D",
+    "stateDistrict": "NJ05",
+    "state": "NJ",
+    "bioguideId": "G000583",
+    "matchedLegislator": true,
+    "committees": [
+      "House Permanent Select Committee on Intelligence",
+      "House Committee on Financial Services"
+    ],
+    "ticker": "MSFT",
+    "assetName": "Microsoft Corporation - Common Stock (MSFT)",
+    "assetClass": "option",
+    "assetTypeCode": "OP",
+    "sector": "technology",
+    "sectorLabel": "Technology & Semiconductors",
+    "sicDescription": "Services-Prepackaged Software",
+    "transactionType": "buy",
+    "rawTransactionType": "P",
+    "transactionDate": "2026-11-11",
+    "disclosureDate": "2026-12-15",
+    "disclosureDelayDays": 34,
+    "amountRange": "$500,001 - $1,000,000",
+    "amountMinUsd": 500001,
+    "amountMaxUsd": 1000000,
+    "estimatedUsdMid": 750000,
+    "owner": "joint",
+    "committeeOverlap": true,
+    "overlapCommittees": [
+      "House Permanent Select Committee on Intelligence"
+    ],
+    "overlapSectors": [
+      "technology"
+    ],
+    "overlapReason": "House Permanent Select Committee on Intelligence has jurisdiction over Technology & Semiconductors; the traded issuer (MSFT) sits in that sector",
+    "isBipartisanCluster": true,
+    "clusterTraderCount": 4,
+    "clusterTraders": [
+      {
+        "name": "John J. McGuire III",
+        "party": "Republican",
+        "chamber": "house",
+        "date": "2026-11-20",
+        "amountMidUsd": 8000
+      },
+      {
+        "name": "Josh Gottheimer",
+        "party": "Democrat",
+        "chamber": "house",
+        "date": "2026-11-11",
+        "amountMidUsd": 750000
+      },
+      {
+        "name": "Maria Elvira Salazar",
+        "party": "Republican",
+        "chamber": "house",
+        "date": "2026-11-05",
+        "amountMidUsd": 8000
+      },
+      {
+        "name": "Michael A. Rulli",
+        "party": "Republican",
+        "chamber": "house",
+        "date": "2026-11-04",
+        "amountMidUsd": 8000
+      }
+    ],
+    "clusterWindowDays": 14,
+    "congressSignalScore": 87,
+    "signalDrivers": [
+      "size: $750,000 estimated midpoint (+29)",
+      "committee jurisdiction: 1 committee(s) covering technology (+25)",
+      "bipartisan cluster: 4 members of both parties bought inside the window (+20)",
+      "freshness: disclosed 34 day(s) after the trade (+3)",
+      "direction: buy (+10)"
+    ],
+    "comment": null,
+    "filingId": "20037978",
+    "filingUrl": "https://disclosures-clerk.house.gov/public_disc/ptr-pdfs/2026/20037978.pdf"
+  },
+  {
+    "chamber": "house",
+    "source": "house_clerk",
+    "politicianName": "Jennifer L. McClellan",
+    "firstName": "Jennifer",
+    "lastName": "McClellan",
+    "party": "Democrat",
+    "partyCode": "D",
+    "stateDistrict": "VA04",
+    "state": "VA",
+    "bioguideId": "M001227",
+    "matchedLegislator": true,
+    "committees": [
+      "House Committee on Energy and Commerce"
+    ],
+    "ticker": "VZ",
+    "assetName": "Verizon Communications Inc. Common Stock (VZ)",
+    "assetClass": "stock",
+    "assetTypeCode": "ST",
+    "sector": "telecom_media",
+    "sectorLabel": "Telecom, Media & Internet",
+    "sicDescription": "Telephone Communications (No Radiotelephone)",
+    "transactionType": "sell",
+    "rawTransactionType": "S (partial)",
+    "transactionDate": "2026-11-19",
+    "disclosureDate": "2026-11-20",
+    "disclosureDelayDays": 1,
+    "amountRange": "$50,001 - $100,000",
+    "amountMinUsd": 50001,
+    "amountMaxUsd": 100000,
+    "estimatedUsdMid": 75000,
+    "owner": "self",
+    "committeeOverlap": true,
+    "overlapCommittees": [
+      "House Committee on Energy and Commerce"
+    ],
+    "overlapSectors": [
+      "telecom_media"
+    ],
+    "overlapReason": "House Committee on Energy and Commerce has jurisdiction over Telecom, Media & Internet; the traded issuer (VZ) sits in that sector",
+    "isBipartisanCluster": false,
+    "clusterTraderCount": 0,
+    "clusterTraders": [],
+    "clusterWindowDays": 14,
+    "congressSignalScore": 64,
+    "signalDrivers": [
+      "size: $75,000 estimated midpoint (+19)",
+      "committee jurisdiction: 1 committee(s) covering telecom_media (+25)",
+      "freshness: disclosed 1 day(s) after the trade (+15)",
+      "direction: sell (+5)"
+    ],
+    "comment": null,
+    "filingId": "20036883",
+    "filingUrl": "https://disclosures-clerk.house.gov/public_disc/ptr-pdfs/2026/20036883.pdf"
+  },
+  {
+    "chamber": "senate",
+    "source": "senate_efd",
+    "politicianName": "Rand Paul",
+    "firstName": "Rand",
+    "lastName": "Paul",
+    "party": "Republican",
+    "partyCode": "R",
+    "stateDistrict": "KY",
+    "state": "KY",
+    "bioguideId": "P000603",
+    "matchedLegislator": true,
+    "committees": [
+      "Senate Committee on Foreign Relations",
+      "Senate Committee on Health, Education, Labor, and Pensions",
+      "Senate Committee on Homeland Security and Governmental Affairs",
+      "Senate Committee on Small Business and Entrepreneurship"
+    ],
+    "ticker": "NVDA",
+    "assetName": "NVIDIA Corporation - Common Stock",
+    "assetClass": "stock",
+    "assetTypeCode": "Stock",
+    "sector": "technology",
+    "sectorLabel": "Technology & Semiconductors",
+    "sicDescription": "Semiconductors & Related Devices",
+    "transactionType": "buy",
+    "rawTransactionType": "Purchase",
+    "transactionDate": "2026-11-05",
+    "disclosureDate": "2026-11-25",
+    "disclosureDelayDays": 20,
+    "amountRange": "$1,001 - $15,000",
+    "amountMinUsd": 1001,
+    "amountMaxUsd": 15000,
+    "estimatedUsdMid": 8000,
+    "owner": "self",
+    "committeeOverlap": true,
+    "overlapCommittees": [
+      "Senate Committee on Homeland Security and Governmental Affairs"
+    ],
+    "overlapSectors": [
+      "technology"
+    ],
+    "overlapReason": "Senate Committee on Homeland Security and Governmental Affairs has jurisdiction over Technology & Semiconductors; the traded issuer (NVDA) sits in that sector",
+    "isBipartisanCluster": false,
+    "clusterTraderCount": 2,
+    "clusterTraders": [
+      {
+        "name": "Maria Elvira Salazar",
+        "party": "Republican",
+        "chamber": "house",
+        "date": "2026-11-10",
+        "amountMidUsd": 8000
+      },
+      {
+        "name": "Rand Paul",
+        "party": "Republican",
+        "chamber": "senate",
+        "date": "2026-11-05",
+        "amountMidUsd": 8000
+      }
+    ],
+    "clusterWindowDays": 14,
+    "congressSignalScore": 62,
+    "signalDrivers": [
+      "size: $8,000 estimated midpoint (+9)",
+      "committee jurisdiction: 1 committee(s) covering technology (+25)",
+      "cluster: 2 members bought inside the window (+12)",
+      "freshness: disclosed 20 day(s) after the trade (+6)",
+      "direction: buy (+10)"
+    ],
+    "comment": null,
+    "filingId": "99dc7269-2f99-4c8b-8d0c-a3a91328af84",
+    "filingUrl": "https://efdsearch.senate.gov/search/view/ptr/99dc7269-2f99-4c8b-8d0c-a3a91328af84/"
+  },
+  {
+    "chamber": "house",
+    "source": "house_clerk",
+    "politicianName": "Gilbert Ray Cisneros, Jr.",
+    "firstName": "Gilbert",
+    "lastName": "Cisneros",
+    "party": "Democrat",
+    "partyCode": "D",
+    "stateDistrict": "CA31",
+    "state": "CA",
+    "bioguideId": "C001123",
+    "matchedLegislator": true,
+    "committees": [
+      "House Committee on Armed Services",
+      "House Committee on Small Business"
+    ],
+    "ticker": "TDY",
+    "assetName": "Teledyne Technologies Incorporated Common Stock (TDY)",
+    "assetClass": "stock",
+    "assetTypeCode": "ST",
+    "sector": "defense",
+    "sectorLabel": "Defense & Aerospace",
+    "sicDescription": "Search, Detection, Navigation, Guidance, Aeronautical Sys",
+    "transactionType": "sell",
+    "rawTransactionType": "S (partial)",
+    "transactionDate": "2026-11-23",
+    "disclosureDate": "2026-12-15",
+    "disclosureDelayDays": 22,
+    "amountRange": "$15,001 - $50,000",
+    "amountMinUsd": 15001,
+    "amountMaxUsd": 50000,
+    "estimatedUsdMid": 32500,
+    "owner": "self",
+    "committeeOverlap": true,
+    "overlapCommittees": [
+      "House Committee on Armed Services"
+    ],
+    "overlapSectors": [
+      "defense"
+    ],
+    "overlapReason": "House Committee on Armed Services has jurisdiction over Defense & Aerospace; the traded issuer (TDY) sits in that sector",
+    "isBipartisanCluster": false,
+    "clusterTraderCount": 0,
+    "clusterTraders": [],
+    "clusterWindowDays": 14,
+    "congressSignalScore": 51,
+    "signalDrivers": [
+      "size: $32,500 estimated midpoint (+15)",
+      "committee jurisdiction: 1 committee(s) covering defense (+25)",
+      "freshness: disclosed 22 day(s) after the trade (+6)",
+      "direction: sell (+5)"
+    ],
+    "comment": null,
+    "filingId": "20038026",
+    "filingUrl": "https://disclosures-clerk.house.gov/public_disc/ptr-pdfs/2026/20038026.pdf"
+  },
+  {
+    "chamber": "house",
+    "source": "house_clerk",
+    "politicianName": "Ed Case",
+    "firstName": "Ed",
+    "lastName": "Case",
+    "party": "Democrat",
+    "partyCode": "D",
+    "stateDistrict": "HI01",
+    "state": "HI",
+    "bioguideId": "C001055",
+    "matchedLegislator": true,
+    "committees": [
+      "House Committee on Appropriations"
+    ],
+    "ticker": "AAPL",
+    "assetName": "Apple Inc. - Common Stock (AAPL)",
+    "assetClass": "stock",
+    "assetTypeCode": "ST",
+    "sector": "technology",
+    "sectorLabel": "Technology & Semiconductors",
+    "sicDescription": "Electronic Computers",
+    "transactionType": "buy",
+    "rawTransactionType": "P",
+    "transactionDate": "2026-11-16",
+    "disclosureDate": "2026-11-21",
+    "disclosureDelayDays": 5,
+    "amountRange": "$1,001 - $15,000",
+    "amountMinUsd": 1001,
+    "amountMaxUsd": 15000,
+    "estimatedUsdMid": 8000,
+    "owner": "spouse",
+    "committeeOverlap": false,
+    "overlapCommittees": [],
+    "overlapSectors": [],
+    "overlapReason": null,
+    "isBipartisanCluster": true,
+    "clusterTraderCount": 2,
+    "clusterTraders": [
+      {
+        "name": "Ed Case",
+        "party": "Democrat",
+        "chamber": "house",
+        "date": "2026-11-16",
+        "amountMidUsd": 8000
+      },
+      {
+        "name": "Maria Elvira Salazar",
+        "party": "Republican",
+        "chamber": "house",
+        "date": "2026-11-05",
+        "amountMidUsd": 8000
+      }
+    ],
+    "clusterWindowDays": 14,
+    "congressSignalScore": 51,
+    "signalDrivers": [
+      "size: $8,000 estimated midpoint (+9)",
+      "bipartisan cluster: 2 members of both parties bought inside the window (+20)",
+      "freshness: disclosed 5 day(s) after the trade (+12)",
+      "direction: buy (+10)"
+    ],
+    "comment": null,
+    "filingId": "20036891",
+    "filingUrl": "https://disclosures-clerk.house.gov/public_disc/ptr-pdfs/2026/20036891.pdf"
+  }
+]

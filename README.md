@@ -2,15 +2,18 @@
 
 Runnable examples for a set of **crypto / equity market-data Actors on Apify** — squeeze and
 funding scanners, Hyperliquid whale tracking, DexScreener rug-risk screening, liquidation
-clusters, and SEC Form 4 insider buying.
+clusters, SEC Form 4 insider buying, prediction-market (Polymarket × Kalshi) arbitrage, a macro
+economic-calendar guard, a US Congress stock-trades feed, and a GitHub trending star-velocity
+scanner.
 
 Every example talks to the public [Apify API](https://docs.apify.com/api/v2) or the
 [Apify MCP server](https://mcp.apify.com), so the same Actors can be run from a cron job, a Python
 strategy loop, n8n, Claude Desktop, Cursor, or any other MCP client.
 
-- `examples/` — five Python scripts (official `apify-client` SDK, with a plain `requests` fallback)
+- `examples/` — nine Python scripts (official `apify-client` SDK, with a plain `requests` fallback)
   that run an Actor, print a table and save **JSON + CSV**.
-- `n8n/` — two importable n8n workflows (whale alerts, insider cluster-buy alerts).
+- `n8n/` — six importable n8n workflows (whale alerts, insider cluster-buy alerts,
+  prediction-market arbitrage, macro pause windows, Congress cluster buys, GitHub breakouts).
 - `samples/` — **real rows** captured from live runs, so you can see the schema before spending
   a cent.
 
@@ -28,9 +31,17 @@ strategy loop, n8n, Claude Desktop, Cursor, or any other MCP client.
 | 4 | [dexscreener-momentum-rug-scanner](https://apify.com/kgy7247/dexscreener-momentum-rug-scanner) | one DEX pair: price, liquidity, volume windows, buy/sell flow, pair age, boosts and a 0–100 **rug-risk score** with per-factor evidence | $0.001 start + **$0.0015 / row** | live |
 | 5 | [crypto-liquidation-cluster-scanner](https://apify.com/kgy7247/crypto-liquidation-cluster-scanner) | `liquidation_summary`, `liquidation_cluster` (estimated/confirmed liquidation zones), `exchange_liquidation`, `liquidation_print` | $0.001 start + **$0.0025 / row** | live |
 | 6 | [sec-form4-insider-trading-feed](https://apify.com/kgy7247/sec-form4-insider-trading-feed) | one SEC Form 4 line: insider, role, code, shares, price, value, 10b5-1 flag, lateness, signal score — plus `insider_cluster` rows | $0.001 start + **$0.005 / row** | **launching Dec 18, 2026** |
+| 7 | `kgy7247/polymarket-kalshi-arb-scanner` | one matched Polymarket × Kalshi pair: 0–100 match confidence, the hedge side, gross and net spread after fees, liquidity and both market links — plus `unmatched_market` rows | $0.001 start + **$0.003 / row** | private preview |
+| 8 | `kgy7247/macro-economic-calendar-guard` | one release: `minutesUntil`, a ±N-minute High-impact risk window, `PAUSE_NEW_ENTRIES` / `CAUTION` / `NORMAL`, beat/miss surprise — plus a `surprise_index` row per currency | $0.001 start + **$0.0015 / row** | private preview |
+| 9 | `kgy7247/us-congress-stock-trades-feed` | one House/Senate PTR transaction: dollar band, disclosure delay, committee-jurisdiction match, bipartisan cluster flag and a 0–100 signal score | $0.001 start + **$0.004 / row** | private preview |
+| 10 | `kgy7247/github-trending-velocity-scanner` | one repo: stars/day, momentum, age, 0–100 velocity score, new-repo breakout flag, AI/MCP/LLM theme tags, license | $0.001 start + **$0.002 / row** | private preview |
 
-All five are pay-per-event Actors: you pay for the rows you actually receive. A run that returns
+All nine are pay-per-event Actors: you pay for the rows you actually receive. A run that returns
 nothing costs only the $0.001 start event, and symbols an exchange cannot serve are not charged.
+
+> **Actors 7–10 are in private preview** — not listed on the Apify Store yet. Their code, schemas
+> and real sample rows are published here ahead of a Store listing; the examples call the actors by
+> name (`kgy7247/…`) and need no change once they are listed.
 
 ### Why these prices matter
 
@@ -40,13 +51,17 @@ nothing costs only the $0.001 start event, and symbols an exchange cannot serve 
 | Liquidation clusters | $0.0025 / row | ~$0.005–$0.01 / row (Coinglass-style) |
 | SEC Form 4 | $0.005 / row | $0.025 / row |
 | Hyperliquid whales | $0.002 / row | few direct equivalents — most whale feeds are subscription products |
+| Prediction-market pairs (7) | $0.003 / row | prediction-market data is usually subscription-only or venue-specific |
+| Macro calendar guard (8) | $0.0015 / row | economic-calendar APIs are typically monthly subscriptions |
+| Congress trades (9) | $0.004 / row | most Congress-trade trackers are subscription products |
+| GitHub trending velocity (10) | $0.002 / row | the trending page is free, but it never shows stars/day or repo age |
 
 ---
 
 ## Quick start (2 minutes, free)
 
 1. **Create an Apify account** — no credit card needed. The **free plan includes $5 of usage per
-   month**, which is enough to test all five Actors properly:
+   month**, which is enough to test all nine Actors properly:
 
    | Actor | Rows for $5 | Roughly |
    | --- | --- | --- |
@@ -55,6 +70,10 @@ nothing costs only the $0.001 start event, and symbols an exchange cannot serve 
    | 4 — DexScreener | ~3,300 rows | 130 runs of 25 pairs |
    | 5 — liquidation clusters | ~2,000 rows | ~200 single-coin liquidation maps |
    | 6 — SEC Form 4 | ~1,000 rows | ~20 market-wide scans |
+   | 7 — prediction-market arb | ~1,600 rows | ~60 runs of 20 pairs |
+   | 8 — macro calendar guard | ~3,300 rows | ~40 default weeks (≈ 80 rows each) |
+   | 9 — Congress trades | ~1,200 rows | ~40 runs of 30 trades |
+   | 10 — GitHub trending | ~2,400 rows | ~95 runs of 25 repos |
 
 2. **Copy your API token** from [Console → Integrations](https://console.apify.com/account/integrations)
    and export it:
@@ -105,6 +124,18 @@ python3 examples/04_dexscreener_rug_scanner.py \
 
 python3 examples/06_sec_form4_cluster_buys.py \
   --input '{"onlyClusterBuys": true, "clusterWindowDays": 7}'
+
+python3 examples/07_polymarket_kalshi_arb.py \
+  --input '{"category": "crypto", "minConfidence": 75, "maxDaysToExpiry": 30}'
+
+python3 examples/08_macro_calendar_guard.py \
+  --input '{"currencies": ["USD", "EUR"], "impacts": ["High"], "windowDays": 1, "pastDays": 0, "onlyHighRiskWindow": true}'
+
+python3 examples/09_congress_stock_trades.py \
+  --input '{"bipartisanOnly": true, "transactionTypes": ["buy"], "clusterWindowDays": 21}'
+
+python3 examples/10_github_trending_velocity.py \
+  --input '{"since": "daily", "categoryFilter": ["ai-agents", "mcp", "llm"], "maxRepos": 30}'
 ```
 
 ---
@@ -123,7 +154,7 @@ agent can call it with natural language and read the rows back. Two ways to conn
 {
   "mcpServers": {
     "apify": {
-      "url": "https://mcp.apify.com?tools=kgy7247/crypto-futures-squeeze-scanner,kgy7247/hyperliquid-whale-funding-scanner,kgy7247/dexscreener-momentum-rug-scanner,kgy7247/crypto-liquidation-cluster-scanner,kgy7247/sec-form4-insider-trading-feed",
+      "url": "https://mcp.apify.com?tools=kgy7247/crypto-futures-squeeze-scanner,kgy7247/hyperliquid-whale-funding-scanner,kgy7247/dexscreener-momentum-rug-scanner,kgy7247/crypto-liquidation-cluster-scanner,kgy7247/sec-form4-insider-trading-feed,kgy7247/polymarket-kalshi-arb-scanner,kgy7247/macro-economic-calendar-guard,kgy7247/us-congress-stock-trades-feed,kgy7247/github-trending-velocity-scanner",
       "headers": {
         "Authorization": "Bearer YOUR_APIFY_TOKEN"
       }
@@ -144,7 +175,7 @@ If your Claude Desktop build is unhappy with a remote server, use the local stdi
         "-y",
         "@apify/actors-mcp-server",
         "--tools",
-        "kgy7247/crypto-futures-squeeze-scanner,kgy7247/hyperliquid-whale-funding-scanner,kgy7247/dexscreener-momentum-rug-scanner,kgy7247/crypto-liquidation-cluster-scanner,kgy7247/sec-form4-insider-trading-feed"
+        "kgy7247/crypto-futures-squeeze-scanner,kgy7247/hyperliquid-whale-funding-scanner,kgy7247/dexscreener-momentum-rug-scanner,kgy7247/crypto-liquidation-cluster-scanner,kgy7247/sec-form4-insider-trading-feed,kgy7247/polymarket-kalshi-arb-scanner,kgy7247/macro-economic-calendar-guard,kgy7247/us-congress-stock-trades-feed,kgy7247/github-trending-velocity-scanner"
       ],
       "env": { "APIFY_TOKEN": "YOUR_APIFY_TOKEN" }
     }
@@ -163,7 +194,7 @@ Desktop and sign in with OAuth — same `https://mcp.apify.com` server, no token
 {
   "mcpServers": {
     "apify": {
-      "url": "https://mcp.apify.com?tools=kgy7247/crypto-futures-squeeze-scanner,kgy7247/hyperliquid-whale-funding-scanner,kgy7247/dexscreener-momentum-rug-scanner,kgy7247/crypto-liquidation-cluster-scanner,kgy7247/sec-form4-insider-trading-feed",
+      "url": "https://mcp.apify.com?tools=kgy7247/crypto-futures-squeeze-scanner,kgy7247/hyperliquid-whale-funding-scanner,kgy7247/dexscreener-momentum-rug-scanner,kgy7247/crypto-liquidation-cluster-scanner,kgy7247/sec-form4-insider-trading-feed,kgy7247/polymarket-kalshi-arb-scanner,kgy7247/macro-economic-calendar-guard,kgy7247/us-congress-stock-trades-feed,kgy7247/github-trending-velocity-scanner",
       "headers": {
         "Authorization": "Bearer ${env:APIFY_TOKEN}"
       }
@@ -184,6 +215,10 @@ Listing an Actor in the `tools` query parameter exposes it as a tool named
 | `kgy7247--dexscreener-momentum-rug-scanner` | 4 |
 | `kgy7247--crypto-liquidation-cluster-scanner` | 5 |
 | `kgy7247--sec-form4-insider-trading-feed` | 6 |
+| `kgy7247--polymarket-kalshi-arb-scanner` | 7 |
+| `kgy7247--macro-economic-calendar-guard` | 8 |
+| `kgy7247--us-congress-stock-trades-feed` | 9 |
+| `kgy7247--github-trending-velocity-scanner` | 10 |
 
 Prompts that work as-is:
 
@@ -204,6 +239,20 @@ Prompts that work as-is:
 > *Use kgy7247--sec-form4-insider-trading-feed with `onlyClusterBuys: true` for the last 7 days and
 > summarise each cluster: company, tickers, how many insiders, total value, and whether the buys
 > were 10b5-1 plan trades or open-market.*
+
+> *Call kgy7247--polymarket-kalshi-arb-scanner in the `crypto` category with `minConfidence: 80` and
+> `minSpreadPct: 0.5`. Rank matched pairs by net spread after fees and show both market links.*
+
+> *Use kgy7247--macro-economic-calendar-guard for USD and EUR High-impact releases in the next 3 days.
+> Which releases are inside a ±30 minute pause window right now, and what was the surprise on the
+> released prints?*
+
+> *Run kgy7247--us-congress-stock-trades-feed with `bipartisanOnly: true` for the last 14 days.
+> Summarise each cluster buy: ticker, members, parties, dollar band and committee overlap.*
+
+> *Call kgy7247--github-trending-velocity-scanner with `since: "daily"` and
+> `categoryFilter: ["ai-agents", "mcp", "llm"]`. Show the top 10 repos by velocityScore with stars
+> per day, age and breakout flag.*
 
 Two things to tell the agent (or set yourself) when you care about spend:
 
@@ -226,6 +275,10 @@ agent sees the run IDs so you can audit every call in Console → Runs.
 | `examples/04_dexscreener_rug_scanner.py` | 4 | 25 trending-boost pairs, one row per token | `out/04_dexscreener_rug_scanner.{json,csv}` |
 | `examples/05_liquidation_clusters.py` | 5 | BTC/ETH/SOL, 60-minute window, 4 zones each | `out/05_liquidation_clusters.{json,csv}` |
 | `examples/06_sec_form4_cluster_buys.py` | 6 | market-wide open-market buys ≥ $50k, cluster rows on | `out/06_sec_form4_insider_trades.{json,csv}` |
+| `examples/07_polymarket_kalshi_arb.py` | 7 | 400 Polymarket × 500 Kalshi events, confidence ≥ 80, net spread ≥ 0.5%, ≤ 20 pairs | `out/07_polymarket_kalshi_arb.{json,csv}` |
+| `examples/08_macro_calendar_guard.py` | 8 | next 3 days + 1 back, High + Medium, ±30 min window, ≤ 40 events | `out/08_macro_calendar_guard.{json,csv}` |
+| `examples/09_congress_stock_trades.py` | 9 | last 30 days, both chambers, ≥ $50k midpoint, ≤ 30 trades | `out/09_congress_stock_trades.{json,csv}` |
+| `examples/10_github_trending_velocity.py` | 10 | daily trending + 15 new-repo discovery rows, ≤ 25 repos | `out/10_github_trending_velocity.{json,csv}` |
 
 Each script is standalone: copy one file into your own project and it still works. They need
 `apify-client`; if it is not installed they fall back to `requests` and the
@@ -254,21 +307,29 @@ metrics itself.
 | 4 | DexScreener `api.dexscreener.com` (boosts, token profiles, token batches, search) |
 | 5 | OKX and Gate.io forced-liquidation feeds, Hyperliquid book/OI/funding, mark-price candles |
 | 6 | SEC EDGAR latest-filings feed + Form 4 XML, at ≤ 6 requests/s |
+| 7 | Polymarket `gamma-api.polymarket.com` + live CLOB book, Kalshi Trade API v2 + series search |
+| 8 | ForexFactory weekly calendar feed, Nasdaq economic events (actuals), Federal Reserve FOMC calendar |
+| 9 | House Clerk PTR PDFs (`disclosures-clerk.house.gov`), Senate eFD, `unitedstates/congress-legislators`, SEC EDGAR SIC codes |
+| 10 | `github.com/trending`, GitHub `search/repositories` + repos API, repo page embedded JSON |
 
 ---
 
 ## n8n workflows
 
-Two workflows live in `n8n/` and import as-is (**Workflows → Import from File**):
+Six workflows live in `n8n/` and import as-is (**Workflows → Import from File**):
 
 | File | Trigger | What it does |
 | --- | --- | --- |
 | `n8n/hyperliquid_whale_alert.json` | every 15 minutes | runs Actor 3 in `whales` mode, keeps `whale_position` rows with notional ≥ $5,000,000, posts one Slack message per position (coin, side, size, entry → mark, liquidation distance, funding APR, explorer link) |
 | `n8n/sec_form4_cluster_buy_alert.json` | `*/30 13-21 * * 1-5` (US market hours) | runs Actor 6 with `onlyClusterBuys: true`, keeps the `insider_cluster` rows, posts company, buyer count, total value, who bought, and a link to the company's Form 4 list |
+| `n8n/polymarket_kalshi_arb_alert.json` | every 15 minutes | runs Actor 7 with `minConfidence: 80`, `minSpreadPct: 1`, `minLiquidityUsd: 10000`, keeps `cross_venue_pair` rows whose `isArbitrage` is true, posts the question, net spread after fees, hedge side and both market links |
+| `n8n/macro_pause_window_alert.json` | every 5 minutes | runs Actor 8 for USD/EUR/JPY High-impact releases inside ±30 minutes, keeps `macro_event` rows where `tradingAction = PAUSE_NEW_ENTRIES`, posts the currency, title, release time and countdown |
+| `n8n/congress_bipartisan_cluster_alert.json` | `0 12 * * 1-5` (weekdays 12:00 UTC) | runs Actor 9 with `bipartisanOnly: true`, keeps one highest-scoring row per ticker, posts ticker, member count, buyers with party and size, score and filing link |
+| `n8n/github_trending_breakout_alert.json` | `0 8 * * *` (daily 08:00 UTC) | runs Actor 10 daily with discovery on, keeps repos with `velocityScore` ≥ 80, posts one digest of the five hottest (stars, stars/day, category, breakout flag, link) |
 
 ### After importing
 
-1. **Credential** — both workflows use **Header Auth**. Create a credential of type *Header Auth*
+1. **Credential** — all six workflows use **Header Auth**. Create a credential of type *Header Auth*
    named `Apify API token` with:
 
    | Field | Value |
@@ -279,8 +340,8 @@ Two workflows live in `n8n/` and import as-is (**Workflows → Import from File*
    Then pick it in the *Run …* HTTP Request node (the import leaves a placeholder).
 2. **Slack** — set your channel in the *Post to Slack* node (the placeholder is `C0000000000` /
    `#trading-alerts`), and pick your Slack credential.
-3. **Cost cap** — the cap is in the request URL (`?maxTotalChargeUsd=0.10` and `0.25`). Edit it to
-   taste; the workflow still runs, it just stops pushing rows at the cap.
+3. **Cost cap** — the cap is in each request URL (`?maxTotalChargeUsd=…`, between `0.05` and `0.25`).
+   Edit it to taste; the workflow still runs, it just stops pushing rows at the cap.
 4. **Test** — press *Execute Workflow* once, check the Slack message, then switch the workflow to
    **Active**.
 
@@ -305,10 +366,15 @@ anything.
 | `samples/04_dexscreener_rug_scanner.json` | 4 | 3 (LOW / MEDIUM / HIGH risk) | `trending_boosts`, top feed |
 | `samples/05_liquidation_clusters.json` | 5 | 5 (one of each `recordType`) | default 20-symbol-format run, 172 rows |
 | `samples/06_sec_form4_cluster_buys.json` | 6 | 3 (a buy, a sale, a cluster) | market-wide run, 45 trades + 1 cluster |
+| `samples/07_polymarket_kalshi_arb.json` | 7 | 5 (4 pairs: hedged arbitrage + a non-arb pair, 1 unmatched market) | default run (16 pairs) + unmatched row from a 30-row run |
+| `samples/08_macro_calendar_guard.json` | 8 | 6 (pause window, caution, released beat, released miss, 2 surprise-index rows) | default run, 77 rows |
+| `samples/09_congress_stock_trades.json` | 9 | 5 (House + Senate: bipartisan cluster, committee overlaps, a sell) | default run, 300 rows |
+| `samples/10_github_trending_velocity.json` | 10 | 4 (2 new-repo discovery breakouts, 2 trending rows) | default run, 10 rows |
 
 Wallet addresses in `samples/03` are public Hyperliquid leaderboard addresses, and the names,
-companies and filings in `samples/06` come from public SEC filings. They are part of the data, not
-anyone's private information.
+companies and filings in `samples/06` come from public SEC filings. `samples/07`–`10` carry public
+prediction-market quotes, public calendar data, public congressional disclosures and public GitHub
+repository metadata. They are part of the data, not anyone's private information.
 
 ---
 
@@ -329,6 +395,21 @@ anyone's private information.
   never claims a token is a scam.
 - **Cluster zones are a model.** Actor 5 estimates zones from leverage tiers, anchors and open
   interest; a zone is `confirmed` only when real liquidations already printed inside the band.
+- **Cross-venue pairs are quotes, not free money.** Actor 7 matches the same event across two venues
+  and prices a hedge from live books, but depth, market rules, one venue voiding a market and
+  transfer friction decide whether an edge survives in size — check `matchConfidence`, `notes`,
+  `legs` and both market rules first.
+- **Macro forecasts and actuals come from different feeds.** Actor 8 merges the ForexFactory
+  schedule with Nasdaq actuals; about seven in ten forecast-carrying releases match, and the rest
+  keep `actual: null` rather than borrowing a neighbouring number. The impact grading is a title
+  heuristic, and `PAUSE_NEW_ENTRIES` is a calendar rule, not advice.
+- **Congress disclosures are late, banded and mostly clean.** Actor 9 reads scanned House PTRs only
+  when they have a text layer (skipped ones are named in warnings), amounts are the filed bands
+  (midpoints are estimates), committee overlap is a jurisdiction match and not evidence of
+  wrongdoing, and the roster is today's, not the roster on the trade date.
+- **GitHub trending is a small, shifting page.** Actor 10 sees whatever `github.com/trending` lists
+  that day (11–25 rows), adds a bounded discovery search, and tags themes with heuristics; anonymous
+  GitHub API quotas can leave `license` or `lastPushedAt` null on `html`-enriched rows.
 
 ---
 
@@ -345,15 +426,27 @@ examples/
   04_dexscreener_rug_scanner.py
   05_liquidation_clusters.py
   06_sec_form4_cluster_buys.py
+  07_polymarket_kalshi_arb.py
+  08_macro_calendar_guard.py
+  09_congress_stock_trades.py
+  10_github_trending_velocity.py
 n8n/
   hyperliquid_whale_alert.json
   sec_form4_cluster_buy_alert.json
+  polymarket_kalshi_arb_alert.json
+  macro_pause_window_alert.json
+  congress_bipartisan_cluster_alert.json
+  github_trending_breakout_alert.json
 samples/
   01_crypto_futures_squeeze.json
   03_hyperliquid_whales_funding.json
   04_dexscreener_rug_scanner.json
   05_liquidation_clusters.json
   06_sec_form4_cluster_buys.json
+  07_polymarket_kalshi_arb.json
+  08_macro_calendar_guard.json
+  09_congress_stock_trades.json
+  10_github_trending_velocity.json
 ```
 
 Your API token is never part of this repository: every script reads `APIFY_TOKEN` from the
@@ -362,5 +455,6 @@ environment, and the n8n workflows use an n8n credential.
 ## License
 
 MIT — see [LICENSE](LICENSE). Market data belongs to the venues that publish it (OKX, Gate.io,
-Binance, Bybit, Hyperliquid, DexScreener, SEC EDGAR); this repository only contains the code and
-the sample rows it produced.
+Binance, Bybit, Hyperliquid, DexScreener, SEC EDGAR, Polymarket, Kalshi, ForexFactory, Nasdaq, the
+Federal Reserve, the House Clerk, the U.S. Senate eFD and GitHub); this repository only contains the
+code and the sample rows it produced.
