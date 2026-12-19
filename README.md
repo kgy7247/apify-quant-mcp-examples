@@ -28,7 +28,7 @@ strategy loop, n8n, Claude Desktop, Cursor, or any other MCP client.
   allows 5 public listings per 30 days, so 6–12 stay private for now. The same logic is live today
   through the RapidAPI products and the x402 endpoints.
 
-- `examples/` — nine Python scripts (official `apify-client` SDK, with a plain `requests` fallback)
+- `examples/` — eleven Python scripts (official `apify-client` SDK, with a plain `requests` fallback)
   that run an Actor, print a table and save **JSON + CSV**.
 - `n8n/` — six importable n8n workflows (whale alerts, insider cluster-buy alerts,
   prediction-market arbitrage, macro pause windows, Congress cluster buys, GitHub breakouts).
@@ -158,6 +158,8 @@ today through the RapidAPI free tier (100 requests/month) or x402 instead:
    | 8 — macro calendar guard | ~3,300 rows | ~40 default weeks (≈ 80 rows each) |
    | 9 — Congress trades | ~1,200 rows | ~40 runs of 30 trades |
    | 10 — GitHub trending | ~2,400 rows | ~95 runs of 25 repos |
+   | 11 — SEC 13F flows | ~1,000 rows | ~33 default runs (30 positions each) |
+   | 12 — package slopsquat | ~500 verdicts | ~90 default runs (4 names) |
 
 2. **Copy your API token** from [Console → Integrations](https://console.apify.com/account/integrations)
    and export it:
@@ -220,6 +222,12 @@ python3 examples/09_congress_stock_trades.py \
 
 python3 examples/10_github_trending_velocity.py \
   --input '{"since": "daily", "categoryFilter": ["ai-agents", "mcp", "llm"], "maxRepos": 30}'
+
+python3 examples/11_sec_13f_flow.py \
+  --input '{"tickers": ["NVDA", "MSFT", "AAPL"], "maxResults": 50}'
+
+python3 examples/12_package_slopsquat_verdict.py \
+  --input '{"packages": ["requests", "reqeusts", "lodash"], "ecosystem": "pypi"}'
 ```
 
 ---
@@ -229,16 +237,18 @@ python3 examples/10_github_trending_velocity.py \
 Each Actor is MCP-compatible: it has an input schema, an output schema and a dataset schema, so an
 agent can call it with natural language and read the rows back. Two ways to connect.
 
-### Claude Desktop
+### Claude Desktop — 1-minute setup
 
-`claude_desktop_config.json` — macOS `~/Library/Application Support/Claude/`, Windows
-`%APPDATA%\Claude\`:
+1. Create an Apify API token at [Console → Integrations](https://console.apify.com/account/integrations).
+2. Open `claude_desktop_config.json` (macOS `~/Library/Application Support/Claude/`, Windows
+   `%APPDATA%\Claude\`), paste the block below and replace `YOUR_APIFY_TOKEN` with your token.
+3. Fully quit and reopen Claude Desktop — the tools appear under the tools (🔨) menu.
 
 ```json
 {
   "mcpServers": {
     "apify": {
-      "url": "https://mcp.apify.com?tools=kgy7247/crypto-futures-squeeze-scanner,kgy7247/hyperliquid-whale-funding-scanner,kgy7247/dexscreener-momentum-rug-scanner,kgy7247/crypto-liquidation-cluster-scanner,kgy7247/sec-form4-insider-trading-feed,kgy7247/polymarket-kalshi-arb-scanner,kgy7247/macro-economic-calendar-guard,kgy7247/us-congress-stock-trades-feed,kgy7247/github-trending-velocity-scanner",
+      "url": "https://mcp.apify.com?tools=kgy7247/crypto-futures-squeeze-scanner,kgy7247/hyperliquid-whale-funding-scanner,kgy7247/dexscreener-momentum-rug-scanner,kgy7247/crypto-liquidation-cluster-scanner,kgy7247/sec-form4-insider-trading-feed,kgy7247/polymarket-kalshi-arb-scanner,kgy7247/macro-economic-calendar-guard,kgy7247/us-congress-stock-trades-feed,kgy7247/github-trending-velocity-scanner,kgy7247/sec-13f-institutional-flow-feed,kgy7247/package-slopsquat-verdict",
       "headers": {
         "Authorization": "Bearer YOUR_APIFY_TOKEN"
       }
@@ -259,7 +269,7 @@ If your Claude Desktop build is unhappy with a remote server, use the local stdi
         "-y",
         "@apify/actors-mcp-server",
         "--tools",
-        "kgy7247/crypto-futures-squeeze-scanner,kgy7247/hyperliquid-whale-funding-scanner,kgy7247/dexscreener-momentum-rug-scanner,kgy7247/crypto-liquidation-cluster-scanner,kgy7247/sec-form4-insider-trading-feed,kgy7247/polymarket-kalshi-arb-scanner,kgy7247/macro-economic-calendar-guard,kgy7247/us-congress-stock-trades-feed,kgy7247/github-trending-velocity-scanner"
+        "kgy7247/crypto-futures-squeeze-scanner,kgy7247/hyperliquid-whale-funding-scanner,kgy7247/dexscreener-momentum-rug-scanner,kgy7247/crypto-liquidation-cluster-scanner,kgy7247/sec-form4-insider-trading-feed,kgy7247/polymarket-kalshi-arb-scanner,kgy7247/macro-economic-calendar-guard,kgy7247/us-congress-stock-trades-feed,kgy7247/github-trending-velocity-scanner,kgy7247/sec-13f-institutional-flow-feed,kgy7247/package-slopsquat-verdict"
       ],
       "env": { "APIFY_TOKEN": "YOUR_APIFY_TOKEN" }
     }
@@ -270,15 +280,16 @@ If your Claude Desktop build is unhappy with a remote server, use the local stdi
 You can also skip the JSON entirely: install the **Apify plugin / custom connector** in Claude
 Desktop and sign in with OAuth — same `https://mcp.apify.com` server, no token in a file.
 
-### Cursor
+### Cursor — 1-minute setup
 
-`.cursor/mcp.json` (project) or `~/.cursor/mcp.json` (global):
+Save this as `.cursor/mcp.json` in your project (or `~/.cursor/mcp.json` for every project), then
+open **Cursor → Settings → MCP** and switch `apify` on:
 
 ```json
 {
   "mcpServers": {
     "apify": {
-      "url": "https://mcp.apify.com?tools=kgy7247/crypto-futures-squeeze-scanner,kgy7247/hyperliquid-whale-funding-scanner,kgy7247/dexscreener-momentum-rug-scanner,kgy7247/crypto-liquidation-cluster-scanner,kgy7247/sec-form4-insider-trading-feed,kgy7247/polymarket-kalshi-arb-scanner,kgy7247/macro-economic-calendar-guard,kgy7247/us-congress-stock-trades-feed,kgy7247/github-trending-velocity-scanner",
+      "url": "https://mcp.apify.com?tools=kgy7247/crypto-futures-squeeze-scanner,kgy7247/hyperliquid-whale-funding-scanner,kgy7247/dexscreener-momentum-rug-scanner,kgy7247/crypto-liquidation-cluster-scanner,kgy7247/sec-form4-insider-trading-feed,kgy7247/polymarket-kalshi-arb-scanner,kgy7247/macro-economic-calendar-guard,kgy7247/us-congress-stock-trades-feed,kgy7247/github-trending-velocity-scanner,kgy7247/sec-13f-institutional-flow-feed,kgy7247/package-slopsquat-verdict",
       "headers": {
         "Authorization": "Bearer ${env:APIFY_TOKEN}"
       }
@@ -286,6 +297,10 @@ Desktop and sign in with OAuth — same `https://mcp.apify.com` server, no token
   }
 }
 ```
+
+`${env:APIFY_TOKEN}` reads the token from the environment Cursor was started in (export
+`APIFY_TOKEN` first); if you would rather keep it in the file, replace it with `YOUR_APIFY_TOKEN`
+the same way as the Claude Desktop block above.
 
 ### What the agent sees
 
@@ -303,6 +318,8 @@ Listing an Actor in the `tools` query parameter exposes it as a tool named
 | `kgy7247--macro-economic-calendar-guard` | 8 |
 | `kgy7247--us-congress-stock-trades-feed` | 9 |
 | `kgy7247--github-trending-velocity-scanner` | 10 |
+| `kgy7247--sec-13f-institutional-flow-feed` | 11 |
+| `kgy7247--package-slopsquat-verdict` | 12 |
 
 Prompts that work as-is:
 
@@ -338,6 +355,14 @@ Prompts that work as-is:
 > `categoryFilter: ["ai-agents", "mcp", "llm"]`. Show the top 10 repos by velocityScore with stars
 > per day, age and breakout flag.*
 
+> *Use kgy7247--sec-13f-institutional-flow-feed on the latest quarter for NVDA and MSFT. Which
+> famous funds opened new positions, which added at least 50%, and what is the consensusAction and
+> convictionScore for each ticker?*
+
+> *Run kgy7247--package-slopsquat-verdict on `["express", "expres", "reqeusts", "react-ai-helper-utils"]`
+> and list every name that is not `safe`, with its riskScore, similarTo and reasons before I install
+> anything.*
+
 Two things to tell the agent (or set yourself) when you care about spend:
 
 - **Cost cap** — `callOptions.maxTotalChargeUsd` on an MCP run (e.g. `0.05`) works exactly like
@@ -363,6 +388,8 @@ agent sees the run IDs so you can audit every call in Console → Runs.
 | `examples/08_macro_calendar_guard.py` | 8 | next 3 days + 1 back, High + Medium, ±30 min window, ≤ 40 events | `out/08_macro_calendar_guard.{json,csv}` |
 | `examples/09_congress_stock_trades.py` | 9 | last 30 days, both chambers, ≥ $50k midpoint, ≤ 30 trades | `out/09_congress_stock_trades.{json,csv}` |
 | `examples/10_github_trending_velocity.py` | 10 | daily trending + 15 new-repo discovery rows, ≤ 25 repos | `out/10_github_trending_velocity.{json,csv}` |
+| `examples/11_sec_13f_flow.py` | 11 | the 10 preset famous funds, latest quarter, NEW/ADD/TRIM/EXIT, ≤ 30 positions by conviction | `out/11_sec_13f_flow.{json,csv}` |
+| `examples/12_package_slopsquat_verdict.py` | 12 | `express`, `expres`, `reqeusts`, `react-ai-helper-utils` across npm + PyPI (`auto`) | `out/12_package_slopsquat_verdict.{json,csv}` |
 
 Each script is standalone: copy one file into your own project and it still works. They need
 `apify-client`; if it is not installed they fall back to `requests` and the
@@ -395,6 +422,8 @@ metrics itself.
 | 8 | ForexFactory weekly calendar feed, Nasdaq economic events (actuals), Federal Reserve FOMC calendar |
 | 9 | House Clerk PTR PDFs (`disclosures-clerk.house.gov`), Senate eFD, `unitedstates/congress-legislators`, SEC EDGAR SIC codes |
 | 10 | `github.com/trending`, GitHub `search/repositories` + repos API, repo page embedded JSON |
+| 11 | SEC EDGAR 13F-HR filings (`data.sec.gov` / `www.sec.gov` Archives), OpenFIGI for CUSIP → ticker |
+| 12 | npm registry + npm downloads API, PyPI JSON API, pypistats, OSV.dev — all public |
 
 ---
 
@@ -439,7 +468,7 @@ a plain JSON array.
 
 ## samples/
 
-Real rows, captured from live runs on **2026-12-17** (KST evening). Nothing here is synthetic: the
+Real rows, captured from live runs on **2026-12-17 – 18** (KST). Nothing here is synthetic: the
 numbers are what the Actors returned that day, so you can inspect every field before running
 anything.
 
@@ -454,11 +483,14 @@ anything.
 | `samples/08_macro_calendar_guard.json` | 8 | 6 (pause window, caution, released beat, released miss, 2 surprise-index rows) | default run, 77 rows |
 | `samples/09_congress_stock_trades.json` | 9 | 5 (House + Senate: bipartisan cluster, committee overlaps, a sell) | default run, 300 rows |
 | `samples/10_github_trending_velocity.json` | 10 | 4 (2 new-repo discovery breakouts, 2 trending rows) | default run, 10 rows |
+| `samples/11_sec_13f_flow.json` | 11 | 5 (NEW, ADD, TRIM, EXIT + an option position) | top conviction rows of a 300-row run, 2026-Q3 |
+| `samples/12_package_slopsquat_verdict.json` | 12 | 4 (`safe`, `typosquat-risk`, 2 `not-found-hallucination`) | 6-verdict test run |
 
 Wallet addresses in `samples/03` are public Hyperliquid leaderboard addresses, and the names,
-companies and filings in `samples/06` come from public SEC filings. `samples/07`–`10` carry public
-prediction-market quotes, public calendar data, public congressional disclosures and public GitHub
-repository metadata. They are part of the data, not anyone's private information.
+companies and filings in `samples/06` and `samples/11` come from public SEC filings. `samples/07`–`10`
+carry public prediction-market quotes, public calendar data, public congressional disclosures and
+public GitHub repository metadata, and `samples/12` carries public npm/PyPI registry and OSV data.
+They are part of the data, not anyone's private information.
 
 ---
 
@@ -494,6 +526,16 @@ repository metadata. They are part of the data, not anyone's private information
 - **GitHub trending is a small, shifting page.** Actor 10 sees whatever `github.com/trending` lists
   that day (11–25 rows), adds a bounded discovery search, and tags themes with heuristics; anonymous
   GitHub API quotas can leave `license` or `lastPushedAt` null on `html`-enriched rows.
+- **13F filings are quarterly and lag 45 days.** Actor 11 compares each fund's latest 13F-HR with
+  its previous one, so the newest quarter can be up to 45 days old, a position's dollar flow is an
+  estimate (share change × reported quarter-end price) and a long/short or options book shows up
+  as reported lines, not as a view on the stock. `ticker` comes from OpenFIGI and can be null when a
+  CUSIP has no match; use `cusip` as the primary key.
+- **A package verdict is a risk screen, not a safety certificate.** Actor 12 checks registry
+  existence, edit distance to ~250 well-known names, registration age, downloads, maintainers,
+  deprecation and OSV; it does not read the package's code, install scripts or transitive
+  dependencies. A `safe` verdict (exact match to a well-known package, low risk) still deserves a
+  look at `reasons` before installing.
 
 ---
 
@@ -514,6 +556,8 @@ examples/
   08_macro_calendar_guard.py
   09_congress_stock_trades.py
   10_github_trending_velocity.py
+  11_sec_13f_flow.py
+  12_package_slopsquat_verdict.py
 n8n/
   hyperliquid_whale_alert.json
   sec_form4_cluster_buy_alert.json
@@ -531,6 +575,8 @@ samples/
   08_macro_calendar_guard.json
   09_congress_stock_trades.json
   10_github_trending_velocity.json
+  11_sec_13f_flow.json
+  12_package_slopsquat_verdict.json
 ```
 
 Your API token is never part of this repository: every script reads `APIFY_TOKEN` from the
