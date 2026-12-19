@@ -2,7 +2,8 @@
 """
 06 — SEC Form 4 insider trading feed (buys & cluster buys)
 ==========================================================
-Actor: https://apify.com/kgy7247/sec-form4-insider-trading-feed   (public from 2026-12-18)
+Actor: kgy7247/sec-form4-insider-trading-feed   (built; Apify Store listing pending — live now as
+       POST https://us-market-sec-macro-feed-api.p.rapidapi.com/v1/sec-form4  and  x402 /x402/sec-form4)
 
 Rows are `insider_trade` plus, when a company shows several insiders buying inside the
 window, one `insider_cluster` row per cluster.

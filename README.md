@@ -3,12 +3,30 @@
 Runnable examples for a set of **crypto / equity market-data Actors on Apify** — squeeze and
 funding scanners, Hyperliquid whale tracking, DexScreener rug-risk screening, liquidation
 clusters, SEC Form 4 insider buying, prediction-market (Polymarket × Kalshi) arbitrage, a macro
-economic-calendar guard, a US Congress stock-trades feed, and a GitHub trending star-velocity
-scanner.
+economic-calendar guard, a US Congress stock-trades feed, a GitHub trending star-velocity
+scanner, SEC 13F institutional flows and a package slopsquat verdict.
 
 Every example talks to the public [Apify API](https://docs.apify.com/api/v2) or the
 [Apify MCP server](https://mcp.apify.com), so the same Actors can be run from a cron job, a Python
 strategy loop, n8n, Claude Desktop, Cursor, or any other MCP client.
+
+**What is live right now**
+
+- **Apify Store, public (1–5):** `crypto-futures-squeeze-scanner`, `naver-place-scraper`,
+  `hyperliquid-whale-funding-scanner`, `dexscreener-momentum-rug-scanner`,
+  `crypto-liquidation-cluster-scanner` — the market-data Actors are also on **RapidAPI** and
+  pay-per-call **x402** (below; `naver-place-scraper` is live as the Naver Place RapidAPI product).
+- **RapidAPI, 4 products, Public/Live:** [Crypto Market & Whale Intelligence API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/crypto-market-whale-intelligence-api) ·
+  [US Market, SEC & Macro Feed API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/us-market-sec-macro-feed-api) ·
+  [Developer & Package Security API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/developer-package-security-api) ·
+  [Naver Place Korea Local Data API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/naver-place-korea-local-data-api)
+  — free tier 100 requests/month.
+- **AgentCent x402, 9 paid endpoints:** `https://hub.celldc.top/apps/x402-router` (catalog of
+  41 verified services; our 9 endpoints registered as `verified`, 100/100) and the MCP server
+  `x402-router-mcp@0.1.4` (`npx -y x402-router-mcp`).
+- **Apify Store, not listed yet (6–12):** built and runnable by name, but the Apify free plan
+  allows 5 public listings per 30 days, so 6–12 stay private for now. The same logic is live today
+  through the RapidAPI products and the x402 endpoints.
 
 - `examples/` — nine Python scripts (official `apify-client` SDK, with a plain `requests` fallback)
   that run an Actor, print a table and save **JSON + CSV**.
@@ -30,18 +48,83 @@ strategy loop, n8n, Claude Desktop, Cursor, or any other MCP client.
 | 3 | [hyperliquid-whale-funding-scanner](https://apify.com/kgy7247/hyperliquid-whale-funding-scanner) | `whale_position` (a leaderboard wallet's open position), `market_funding` (HL vs Binance vs Bybit APR + arb spread), `whale_consensus` | $0.001 start + **$0.002 / row** | live |
 | 4 | [dexscreener-momentum-rug-scanner](https://apify.com/kgy7247/dexscreener-momentum-rug-scanner) | one DEX pair: price, liquidity, volume windows, buy/sell flow, pair age, boosts and a 0–100 **rug-risk score** with per-factor evidence | $0.001 start + **$0.0015 / row** | live |
 | 5 | [crypto-liquidation-cluster-scanner](https://apify.com/kgy7247/crypto-liquidation-cluster-scanner) | `liquidation_summary`, `liquidation_cluster` (estimated/confirmed liquidation zones), `exchange_liquidation`, `liquidation_print` | $0.001 start + **$0.0025 / row** | live |
-| 6 | [sec-form4-insider-trading-feed](https://apify.com/kgy7247/sec-form4-insider-trading-feed) | one SEC Form 4 line: insider, role, code, shares, price, value, 10b5-1 flag, lateness, signal score — plus `insider_cluster` rows | $0.001 start + **$0.005 / row** | **launching Dec 18, 2026** |
-| 7 | `kgy7247/polymarket-kalshi-arb-scanner` | one matched Polymarket × Kalshi pair: 0–100 match confidence, the hedge side, gross and net spread after fees, liquidity and both market links — plus `unmatched_market` rows | $0.001 start + **$0.003 / row** | private preview |
-| 8 | `kgy7247/macro-economic-calendar-guard` | one release: `minutesUntil`, a ±N-minute High-impact risk window, `PAUSE_NEW_ENTRIES` / `CAUTION` / `NORMAL`, beat/miss surprise — plus a `surprise_index` row per currency | $0.001 start + **$0.0015 / row** | private preview |
-| 9 | `kgy7247/us-congress-stock-trades-feed` | one House/Senate PTR transaction: dollar band, disclosure delay, committee-jurisdiction match, bipartisan cluster flag and a 0–100 signal score | $0.001 start + **$0.004 / row** | private preview |
-| 10 | `kgy7247/github-trending-velocity-scanner` | one repo: stars/day, momentum, age, 0–100 velocity score, new-repo breakout flag, AI/MCP/LLM theme tags, license | $0.001 start + **$0.002 / row** | private preview |
+| 6 | `kgy7247/sec-form4-insider-trading-feed` | one SEC Form 4 line: insider, role, code, shares, price, value, 10b5-1 flag, lateness, signal score — plus `insider_cluster` rows | $0.001 start + **$0.005 / row** | not listed — live on RapidAPI `/v1/sec-form4` and x402 `/x402/sec-form4` |
+| 7 | `kgy7247/polymarket-kalshi-arb-scanner` | one matched Polymarket × Kalshi pair: 0–100 match confidence, the hedge side, gross and net spread after fees, liquidity and both market links — plus `unmatched_market` rows | $0.001 start + **$0.003 / row** | not listed — not hosted (Polymarket blocked from the phone node) |
+| 8 | `kgy7247/macro-economic-calendar-guard` | one release: `minutesUntil`, a ±N-minute High-impact risk window, `PAUSE_NEW_ENTRIES` / `CAUTION` / `NORMAL`, beat/miss surprise — plus a `surprise_index` row per currency | $0.001 start + **$0.0015 / row** | not listed — live on RapidAPI `/v1/macro-calendar` and x402 `/x402/macro-calendar` |
+| 9 | `kgy7247/us-congress-stock-trades-feed` | one House/Senate PTR transaction: dollar band, disclosure delay, committee-jurisdiction match, bipartisan cluster flag and a 0–100 signal score | $0.001 start + **$0.004 / row** | not listed — live on RapidAPI `/v1/congress-trades` and x402 `/x402/congress-trades` |
+| 10 | `kgy7247/github-trending-velocity-scanner` | one repo: stars/day, momentum, age, 0–100 velocity score, new-repo breakout flag, AI/MCP/LLM theme tags, license | $0.001 start + **$0.002 / row** | not listed — live on RapidAPI `/v1/github-velocity` and x402 `/x402/github-velocity` |
+| 11 | `kgy7247/sec-13f-institutional-flow-feed` | one SEC 13F position: fund, ticker/CUSIP, `NEW`/`ADD`/`TRIM`/`EXIT`, estimated dollar flow, portfolio weight and a 0–100 `convictionScore` + `consensusAction` across funds | $0.001 start + **$0.005 / row** | not listed (RapidAPI + x402 live) |
+| 12 | `kgy7247/package-slopsquat-verdict` | one npm/PyPI package name: `safe` / `suspicious` / `typosquat-risk` / `not-found-hallucination` verdict, 0–100 risk score, downloads, age and OSV vulnerabilities | $0.005 start + **$0.01 / row** | not listed (RapidAPI + x402 live) |
 
-All nine are pay-per-event Actors: you pay for the rows you actually receive. A run that returns
-nothing costs only the $0.001 start event, and symbols an exchange cannot serve are not charged.
+All twelve are pay-per-event Actors: you pay for the rows you actually receive. A run that returns
+nothing costs only the start event, and symbols an exchange cannot serve are not charged.
 
-> **Actors 7–10 are in private preview** — not listed on the Apify Store yet. Their code, schemas
-> and real sample rows are published here ahead of a Store listing; the examples call the actors by
-> name (`kgy7247/…`) and need no change once they are listed.
+> **Status of 6–12.** Actors **1–5** are public on the Apify Store. Actors **6–12** are built and
+> carry schemas plus real sample rows in this repo, but are **not listed on the Apify Store yet** —
+> the Apify free plan allows 5 public listings per 30 days (the current month's slots are used by
+> 1–5). The examples still call them by name (`kgy7247/…`) and need no change once they are listed;
+> meanwhile the same logic is live on RapidAPI and x402 (next section). Actor 7 is the exception: its
+> Polymarket leg is blocked from the Korean phone node that hosts the API, so it is not offered as a
+> hosted product for now.
+
+### Hosted now: RapidAPI and AgentCent (x402)
+
+The same data is served from a phone node (`https://hub.celldc.top/apps/smart-data-api`) through two
+paid channels that are live today:
+
+**1. RapidAPI — 4 products, Public/Live** (free tier **100 requests/month**; paid plans
+$9.99 / 2,500 · $29.99 / 15,000 · $79.99 / 100,000 — hard monthly caps)
+
+| Product (RapidAPI hub) | Gateway host | Endpoints | From |
+| --- | --- | --- | --- |
+| [Crypto Market & Whale Intelligence API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/crypto-market-whale-intelligence-api) | `crypto-market-whale-intelligence-api.p.rapidapi.com` | `/v1/crypto-squeeze` · `/v1/hyperliquid-whales` · `/v1/dexscreener-rug` · `/v1/liquidation-clusters` | Actors 1, 3, 4, 5 |
+| [US Market, SEC & Macro Feed API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/us-market-sec-macro-feed-api) | `us-market-sec-macro-feed-api.p.rapidapi.com` | `/v1/sec-13f` · `/v1/sec-form4` · `/v1/macro-calendar` · `/v1/congress-trades` | Actors 11, 6, 8, 9 |
+| [Developer & Package Security API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/developer-package-security-api) | `developer-package-security-api.p.rapidapi.com` | `/v1/package-verdict` · `/v1/github-velocity` | Actors 12, 10 |
+| [Naver Place Korea Local Data API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/naver-place-korea-local-data-api) | `naver-place-korea-local-data-api.p.rapidapi.com` | `/v1/naver-place` | Actor 2 |
+
+Every endpoint accepts the same options as a JSON `POST` body or comma-separated `GET` query
+parameters:
+
+```bash
+curl -X POST 'https://developer-package-security-api.p.rapidapi.com/v1/package-verdict' \
+  -H 'Content-Type: application/json' \
+  -H 'x-rapidapi-key: YOUR_RAPIDAPI_KEY' \
+  -H 'x-rapidapi-host: developer-package-security-api.p.rapidapi.com' \
+  -d '{"packages":["express","reqeusts","react-ai-helper-utils"]}'
+```
+
+The response shape is the same as the Actor dataset (`rows[]` / `results[]`, `counts`,
+`complete`, `warnings`) — see the captured rows in `samples/`. A `complete: false` response is a
+partial result cut at the 24-second budget, shown with `warnings`.
+
+**2. AgentCent x402 — pay-per-call USDC on Base**
+
+- Router / catalog: **[hub.celldc.top/apps/x402-router](https://hub.celldc.top/apps/x402-router)** —
+  41 verified services across 7 categories; our 9 endpoints are registered as `verified` (100/100).
+- Discovery document (free): `https://hub.celldc.top/apps/smart-data-api/.well-known/x402`
+- Each endpoint answers an unpaid request with **HTTP 402** and a base64 `PAYMENT-REQUIRED` header
+  carrying the x402 v2 terms (`exact`, `eip155:8453`, USDC, amount, `payTo`). Send the signed
+  payment in `PAYMENT-SIGNATURE` and get `200` plus a `PAYMENT-RESPONSE` receipt.
+
+| x402 endpoint (GET) | Price per call | Same data as |
+| --- | --- | --- |
+| `/x402/liquidation-clusters` | $0.01 | `/v1/liquidation-clusters` (Actor 5) |
+| `/x402/hyperliquid-whales` | $0.01 | `/v1/hyperliquid-whales` (Actor 3) |
+| `/x402/dexscreener-rug` | $0.005 | `/v1/dexscreener-rug` (Actor 4) |
+| `/x402/sec-13f` | $0.01 | `/v1/sec-13f` (Actor 11) |
+| `/x402/sec-form4` | $0.005 | `/v1/sec-form4` (Actor 6) |
+| `/x402/macro-calendar` | $0.003 | `/v1/macro-calendar` (Actor 8) |
+| `/x402/congress-trades` | $0.005 | `/v1/congress-trades` (Actor 9) |
+| `/x402/package-verdict?packages=…` | $0.005 | `/v1/package-verdict` (Actor 12) |
+| `/x402/github-velocity` | $0.003 | `/v1/github-velocity` (Actor 10) |
+
+- **MCP:** `x402-router-mcp@0.1.4` — `npx -y x402-router-mcp`
+  ([npm](https://www.npmjs.com/package/x402-router-mcp) · [GitHub](https://github.com/kgy7247/x402-router-mcp) ·
+  official MCP Registry `io.github.kgy7247/x402-router-mcp`). Four read-only tools:
+  `search_x402_services`, `verify_x402_service`, `get_service_details`, `preview_futures_signal`.
+  It moves no money — the agent discovers and verifies a service, then pays it directly.
+- Also live on x402: the Binance futures scanner at `https://scanner.celldc.top`
+  (`/v1/squeeze` $0.005, `/v1/funding` $0.003, free `/v1/*/sample`).
 
 ### Why these prices matter
 
@@ -61,7 +144,8 @@ nothing costs only the $0.001 start event, and symbols an exchange cannot serve 
 ## Quick start (2 minutes, free)
 
 1. **Create an Apify account** — no credit card needed. The **free plan includes $5 of usage per
-   month**, which is enough to test all nine Actors properly:
+   month**, which is enough to test the public Actors (1–5) properly. Actors 6–12 can be tried
+today through the RapidAPI free tier (100 requests/month) or x402 instead:
 
    | Actor | Rows for $5 | Roughly |
    | --- | --- | --- |

@@ -2,7 +2,8 @@
 """
 07 — Polymarket vs Kalshi arbitrage & spread scanner
 ==================================================
-Actor: kgy7247/polymarket-kalshi-arb-scanner  (private preview — not yet listed on the Apify Store)
+Actor: kgy7247/polymarket-kalshi-arb-scanner  (not listed on the Apify Store; Polymarket is blocked
+       from the hosted phone node, so there is no hosted variant for now)
 
 Rows are `cross_venue_pair` (the same event matched on Polymarket and Kalshi with a 0-100
 match confidence, the hedge side, gross/net spread after fees and both market links) plus, when

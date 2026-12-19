@@ -2,7 +2,8 @@
 """
 10 — GitHub trending velocity scanner (star speed & new-repo breakouts)
 =======================================================================
-Actor: kgy7247/github-trending-velocity-scanner  (private preview — not yet listed on the Apify Store)
+Actor: kgy7247/github-trending-velocity-scanner  (not listed on the Apify Store yet — live now as
+       POST https://developer-package-security-api.p.rapidapi.com/v1/github-velocity  and  x402 /x402/github-velocity)
 
 One row per repository: stars gained in the window, total stars, creation date and age, lifetime
 `starsPerDay`, momentum share, the 0-100 `velocityScore` with its breakdown, new-repo breakout

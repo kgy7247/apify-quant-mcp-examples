@@ -2,7 +2,8 @@
 """
 09 — US Congress stock trades feed (House & Senate PTR disclosures)
 ===================================================================
-Actor: kgy7247/us-congress-stock-trades-feed  (private preview — not yet listed on the Apify Store)
+Actor: kgy7247/us-congress-stock-trades-feed  (not listed on the Apify Store yet — live now as
+       POST https://us-market-sec-macro-feed-api.p.rapidapi.com/v1/congress-trades  and  x402 /x402/congress-trades)
 
 One row per disclosed transaction: politician, party, chamber, ticker, dollar band turned into
 numbers (`amountMinUsd` / `amountMaxUsd` / `estimatedUsdMid`), disclosure delay, committee

@@ -2,7 +2,8 @@
 """
 08 — Macro economic calendar guard (FOMC / CPI pause alerts)
 ============================================================
-Actor: kgy7247/macro-economic-calendar-guard  (private preview — not yet listed on the Apify Store)
+Actor: kgy7247/macro-economic-calendar-guard  (not listed on the Apify Store yet — live now as
+       POST https://us-market-sec-macro-feed-api.p.rapidapi.com/v1/macro-calendar  and  x402 /x402/macro-calendar)
 
 Rows are `macro_event` (one release with minutesUntil, the ±N-minute High-impact risk window,
 tradingAction PAUSE_NEW_ENTRIES / CAUTION / NORMAL, forecast vs actual and the beat/miss surprise)
