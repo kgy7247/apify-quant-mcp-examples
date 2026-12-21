@@ -1,0 +1,676 @@
+{
+  "name": "B2B Domain Enrichment & Tech-Stack Spy → Google Sheets + Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## B2B Domain Enrichment & Tech-Stack Spy → Google Sheets + Slack (setup)\n\n1. **API key** — create a *Header Auth* credential named `RapidAPI key`:\n   - Name: `x-rapidapi-key`\n   - Value: your key from rapidapi.com/김건엽/api/b2b-domain-enrichment-tech-stack-spy-api1\n   - Pick it in the **Domain Enrich** HTTP Request node.\n   - **Direct hub (no key, no signup)?** URL → `https://hub.celldc.top/apps/smart-data-api/v1/domain-enrich`, set the node's Authentication → *None*, and delete the `x-rapidapi-host` header.\n   - **API.market instead?** URL → `https://prod.api.market/api/v1/smart-data-api/b2b-domain-enrich-api/v1/domain-enrich`, credential header name → `x-api-market-key`, and delete the `x-rapidapi-host` header.\n\n2. **Domains** — open **Config** and edit `domains`: comma-separated, up to 5 per call, e.g. `linear.app,stripe.com`. `includeDns`, `includeTls`, `includeWebsite`, `includeTechStack`, `includeContacts`, `includeAssets`, `includeSubdomains` and `maxSans` are in the same node.\n\n3. **Triggers** — **Manual** (press Execute workflow), **Schedule** (daily 08:00 UTC) or **Webhook** `GET https://<your-n8n>/webhook/domain-enrich?domains=stripe.com,linear.app` (a `domains` or `domain` query value overrides the Config default).\n\n4. **Google Sheets** — pick your spreadsheet in **Save to Google Sheets** (create a tab named `Domains` with the header row from the README) and choose your Google Sheets credential. The node is *Append or Update* matched on **Domain**, so daily runs refresh the same rows.\n\n5. **Slack** — pick your channel + credential in **Post digest to Slack**. Not using Slack? Right-click that node → *Deactivate* — the sheet is written before it.\n\n6. Press **Execute workflow** once, check the Domains sheet and the Slack message, then switch the workflow to **Active**.\n\nData: public, keyless signals only (DNS, TLS, homepage, robots.txt, sitemap.xml). Role emails are PII-filtered by the API; personal emails, free webmail, no-reply and third-party addresses are removed and phone numbers are never extracted.",
+        "height": 660,
+        "width": 560,
+        "color": 5
+      },
+      "id": "de000001-0001-4a10-9a10-000000000001",
+      "name": "Sticky Note — Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -940,
+        -420
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "de000001-0001-4a10-9a10-000000000002",
+      "name": "Manual — test run",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -620,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * *"
+            }
+          ]
+        }
+      },
+      "id": "de000001-0001-4a10-9a10-000000000003",
+      "name": "Every day 08:00 UTC",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -620,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "domain-enrich",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "de000001-0001-4a10-9a10-000000000004",
+      "name": "Webhook — GET /webhook/domain-enrich",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -620,
+        540
+      ],
+      "webhookId": "de000001-0001-4a10-9a10-000000000004"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "de000001-0001-4a10-9a10-000000000101",
+              "name": "domains",
+              "value": "={{ ($json.query || {}).domains || ($json.query || {}).domain || ($json.body || {}).domains || ($json.body || {}).domain || 'linear.app,stripe.com' }}",
+              "type": "string"
+            },
+            {
+              "id": "de000001-0001-4a10-9a10-000000000102",
+              "name": "includeDns",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "de000001-0001-4a10-9a10-000000000103",
+              "name": "includeTls",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "de000001-0001-4a10-9a10-000000000104",
+              "name": "includeWebsite",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "de000001-0001-4a10-9a10-000000000105",
+              "name": "includeTechStack",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "de000001-0001-4a10-9a10-000000000106",
+              "name": "includeContacts",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "de000001-0001-4a10-9a10-000000000107",
+              "name": "includeAssets",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "de000001-0001-4a10-9a10-000000000108",
+              "name": "includeSubdomains",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "de000001-0001-4a10-9a10-000000000109",
+              "name": "maxSans",
+              "value": 50,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "de000001-0001-4a10-9a10-000000000005",
+      "name": "Config (edit domains here)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -340,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://b2b-domain-enrichment-tech-stack-spy-api1.p.rapidapi.com/v1/domain-enrich",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "domains",
+              "value": "={{ $json.domains }}"
+            },
+            {
+              "name": "includeDns",
+              "value": "={{ $json.includeDns }}"
+            },
+            {
+              "name": "includeTls",
+              "value": "={{ $json.includeTls }}"
+            },
+            {
+              "name": "includeWebsite",
+              "value": "={{ $json.includeWebsite }}"
+            },
+            {
+              "name": "includeTechStack",
+              "value": "={{ $json.includeTechStack }}"
+            },
+            {
+              "name": "includeContacts",
+              "value": "={{ $json.includeContacts }}"
+            },
+            {
+              "name": "includeAssets",
+              "value": "={{ $json.includeAssets }}"
+            },
+            {
+              "name": "includeSubdomains",
+              "value": "={{ $json.includeSubdomains }}"
+            },
+            {
+              "name": "maxSans",
+              "value": "={{ $json.maxSans }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-rapidapi-host",
+              "value": "b2b-domain-enrichment-tech-stack-spy-api1.p.rapidapi.com"
+            }
+          ]
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 120000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "de000001-0001-4a10-9a10-000000000006",
+      "name": "Domain Enrich",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -80,
+        260
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "RapidAPI key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// One API response -> one item per domain, shaped for the Domains sheet columns.\nconst response = $input.first().json;\nconst checkedAt = new Date().toISOString();\n\nconst emptyRow = (domain, status, notes) => ({\n  domain: domain || '',\n  status,\n  mailProvider: '',\n  mailGateways: '',\n  spf: '',\n  dmarc: '',\n  dkim: '',\n  dnsProvider: '',\n  caa: '',\n  techStack: '',\n  saasSignals: '',\n  saasCount: '',\n  subdomainCnames: '',\n  tlsIssuer: '',\n  tlsExpires: '',\n  tlsDaysLeft: '',\n  finalUrl: '',\n  httpStatus: '',\n  siteTitle: '',\n  socialLinks: '',\n  roleEmails: '',\n  robotsSitemap: '',\n  notes: notes || '',\n  checkedAt,\n});\n\nif (!response || response.ok !== true) {\n  const errObj = response && typeof response.error === 'object' ? response.error : null;\n  const message =\n    (errObj && (errObj.message || errObj.code)) ||\n    (response && typeof response.error === 'string' && response.error) ||\n    (response && response.message) ||\n    'API request failed — check the API key credential and your domains list.';\n  return [{ json: emptyRow('(request failed)', 'Error', message) }];\n}\n\nconst fmtInt = (n) => (n === null || n === undefined || n === '' ? '' : String(n).replace(/\\B(?=(\\d{3})+(?!\\d))/g, ','));\nconst fmtDate = (iso) => {\n  const m = /^(\\d{4}-\\d{2}-\\d{2})/.exec(String(iso || ''));\n  return m ? m[1] : '';\n};\nconst numOrBlank = (v) => (v === null || v === undefined || v === '' ? '' : v);\n\nconst namesOf = (arr) => {\n  const out = [];\n  (Array.isArray(arr) ? arr : []).forEach((x) => {\n    if (!x) return;\n    const n = x.name || x.id || '';\n    if (n && !out.includes(n)) out.push(n);\n  });\n  return out;\n};\n\nconst mailProviderText = (dns) => {\n  if (!dns) return '';\n  const p = dns.mailProvider || {};\n  const parts = [];\n  if (p.name) parts.push(p.name);\n  (Array.isArray(dns.mailProviders) ? dns.mailProviders : []).forEach((x) => {\n    if (x && x.name && !parts.includes(x.name)) parts.push(x.name);\n  });\n  return parts.join(', ');\n};\n\nconst spfText = (spf) => {\n  if (!spf || !spf.found) return 'No';\n  const bits = ['Yes'];\n  if (spf.allPolicy) bits.push('(' + spf.allPolicy + ')');\n  const n = Array.isArray(spf.providers) ? spf.providers.length : 0;\n  if (n) bits.push('· ' + n + ' providers');\n  return bits.join(' ');\n};\n\nconst dmarcText = (dmarc) => {\n  if (!dmarc || !dmarc.found) return 'No';\n  if (!dmarc.policy) return 'found';\n  if (dmarc.pct !== null && dmarc.pct !== undefined && dmarc.pct !== 100) return dmarc.policy + ' (' + dmarc.pct + '%)';\n  return dmarc.policy;\n};\n\nconst dkimText = (dkim) => (Array.isArray(dkim) ? dkim : [])\n  .map((x) => {\n    if (!x) return '';\n    let s = x.selector || '?';\n    if (x.provider) s += ' · ' + x.provider;\n    if (x.recordType && x.recordType !== 'TXT') s += ' (' + x.recordType + ')';\n    return s;\n  })\n  .filter(Boolean)\n  .join(', ');\n\nconst caaText = (caa) => {\n  const out = [];\n  (Array.isArray(caa) ? caa : []).forEach((c) => {\n    if (c && (c.tag === 'issue' || c.tag === 'issuewild') && c.value && !out.includes(c.value)) out.push(c.value);\n  });\n  return out.join(', ');\n};\n\nconst techStackText = (r) => {\n  if (Array.isArray(r.techStackNames) && r.techStackNames.length) return r.techStackNames.join(', ');\n  const out = [];\n  (Array.isArray(r.techStack) ? r.techStack : []).forEach((t) => {\n    if (t && t.name && !out.includes(t.name)) out.push(t.name);\n  });\n  return out.join(', ');\n};\n\nconst saasSignalNames = (signals) => {\n  const out = [];\n  (Array.isArray(signals) ? signals : []).forEach((s) => {\n    if (s && s.name && !out.includes(s.name)) out.push(s.name);\n  });\n  return out;\n};\n\nconst subdomainText = (subs) => (Array.isArray(subs) ? subs : [])\n  .map((s) => {\n    if (!s) return '';\n    const host = s.host || s.subdomain || '';\n    if (!host) return '';\n    if (s.service) return host + ' → ' + s.service + (s.target ? ' (' + s.target + ')' : '');\n    return host + ' → ' + (s.target || '');\n  })\n  .filter(Boolean)\n  .join(', ');\n\nconst socialText = (links) => {\n  const out = [];\n  (Array.isArray(links) ? links : []).forEach((l) => {\n    if (!l) return;\n    if (l.url) out.push(l.url);\n    else if (l.platform) out.push(l.platform + (l.handle ? ' @' + l.handle : ''));\n  });\n  return out.join(', ');\n};\n\nconst robotsSitemapText = (assets) => {\n  if (!assets) return '';\n  const parts = [];\n  const r = assets.robotsTxt || {};\n  if (r.exists === true) parts.push('robots OK');\n  else if (r.exists === false) parts.push('robots none');\n  else if (r.error) parts.push('robots n/a (' + (r.error.code || 'error') + ')');\n  const s = assets.sitemap || {};\n  if (s.exists === true) parts.push('sitemap ' + (s.urlCount !== null && s.urlCount !== undefined ? fmtInt(s.urlCount) + ' URLs' : 'OK') + (s.isIndex ? ' (index)' : ''));\n  else if (s.exists === false) parts.push('sitemap none');\n  else if (s.error) parts.push('sitemap n/a (' + (s.error.code || 'error') + ')');\n  return parts.join(' · ');\n};\n\nconst piiNote = (pii) => {\n  if (!pii) return '';\n  const bits = [];\n  if (pii.personalEmailsRemoved > 0) bits.push('removed ' + pii.personalEmailsRemoved + ' personal email(s)');\n  if (pii.thirdPartyEmailsSkipped > 0) bits.push('skipped ' + pii.thirdPartyEmailsSkipped + ' third-party email(s)');\n  if (pii.freeMailSkipped > 0) bits.push('skipped ' + pii.freeMailSkipped + ' free-mail email(s)');\n  if (pii.noReplySkipped > 0) bits.push('skipped ' + pii.noReplySkipped + ' no-reply email(s)');\n  return bits.length ? 'PII filter: ' + bits.join(', ') + '.' : '';\n};\n\nconst results = Array.isArray(response.results) ? response.results : (response.domain ? [response] : []);\nconst complete = response.complete !== false;\nconst topWarnings = Array.isArray(response.warnings) ? response.warnings : [];\n\nreturn results.map((r) => {\n  const domain = r.input || r.domain || '';\n\n  if (r.ok !== true) {\n    const err = r.error || {};\n    const notes = [err.message || err.code || 'The domain could not be enriched.'];\n    (Array.isArray(r.warnings) ? r.warnings : []).forEach((x) => notes.push(x));\n    const keys = [r.input, r.domain, r.url].map((v) => String(v || '').toLowerCase()).filter(Boolean);\n    topWarnings.forEach((w) => {\n      const s = String(w || '').toLowerCase();\n      if (s && keys.some((k) => s.indexOf(k) !== -1) && !notes.includes(w)) notes.push(w);\n    });\n    const row = emptyRow(domain, 'Error: ' + (err.code || 'failed'), notes.join(' '));\n    row.finalUrl = r.url || '';\n    return { json: row };\n  }\n\n  const dns = r.dns || {};\n  const tls = r.tls || {};\n  const website = r.website || {};\n  const assets = r.assets || {};\n  const contacts = r.contacts || {};\n  const meta = website.meta || {};\n  const saas = saasSignalNames(dns.saasSignals);\n\n  const notes = [];\n  if (!complete) notes.push('Partial response (complete=false): another domain in this API call failed or the 24-second budget was reached — retry later.');\n  (Array.isArray(r.warnings) ? r.warnings : []).forEach((x) => notes.push(x));\n  const keys = [r.input, r.domain, r.url].map((v) => String(v || '').toLowerCase()).filter(Boolean);\n  topWarnings.forEach((w) => {\n    const s = String(w || '').toLowerCase();\n    if (s && keys.some((k) => s.indexOf(k) !== -1) && !notes.includes(w)) notes.push(w);\n  });\n  const pii = piiNote(contacts.piiFilter);\n  if (pii) notes.push(pii);\n\n  return {\n    json: {\n      domain,\n      status: complete ? 'OK' : 'OK (partial)',\n      mailProvider: mailProviderText(dns),\n      mailGateways: namesOf(dns.mailGateways).join(', '),\n      spf: spfText(dns.spf),\n      dmarc: dmarcText(dns.dmarc),\n      dkim: dkimText(dns.dkim),\n      dnsProvider: (dns.dnsProvider && dns.dnsProvider.name) || '',\n      caa: caaText(dns.caa),\n      techStack: techStackText(r),\n      saasSignals: saas.join(', '),\n      saasCount: saas.length,\n      subdomainCnames: subdomainText(dns.subdomains),\n      tlsIssuer: tls.issuerOrg || tls.issuerCN || '',\n      tlsExpires: fmtDate(tls.validTo),\n      tlsDaysLeft: numOrBlank(tls.daysUntilExpiry),\n      finalUrl: website.finalUrl || r.url || '',\n      httpStatus: numOrBlank(website.status),\n      siteTitle: meta.title || '',\n      socialLinks: socialText(r.socialLinks),\n      roleEmails: Array.isArray(contacts.businessEmails) ? contacts.businessEmails.join(', ') : '',\n      robotsSitemap: robotsSitemapText(assets),\n      notes: notes.join(' '),\n      checkedAt,\n    },\n  };\n});\n"
+      },
+      "id": "de000001-0001-4a10-9a10-000000000007",
+      "name": "Clean fields",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        190,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Domains",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Domain": "={{ $json.domain }}",
+            "Status": "={{ $json.status }}",
+            "Mail provider": "={{ $json.mailProvider }}",
+            "Mail gateway": "={{ $json.mailGateways }}",
+            "SPF": "={{ $json.spf }}",
+            "DMARC": "={{ $json.dmarc }}",
+            "DKIM": "={{ $json.dkim }}",
+            "DNS provider": "={{ $json.dnsProvider }}",
+            "CAA": "={{ $json.caa }}",
+            "Tech stack": "={{ $json.techStack }}",
+            "SaaS signals": "={{ $json.saasSignals }}",
+            "SaaS count": "={{ $json.saasCount }}",
+            "Subdomain CNAMEs": "={{ $json.subdomainCnames }}",
+            "TLS issuer": "={{ $json.tlsIssuer }}",
+            "TLS expires": "={{ $json.tlsExpires }}",
+            "TLS days left": "={{ $json.tlsDaysLeft }}",
+            "Final URL": "={{ $json.finalUrl }}",
+            "HTTP status": "={{ $json.httpStatus }}",
+            "Site title": "={{ $json.siteTitle }}",
+            "Social links": "={{ $json.socialLinks }}",
+            "Role emails": "={{ $json.roleEmails }}",
+            "Robots / sitemap": "={{ $json.robotsSitemap }}",
+            "Notes": "={{ $json.notes }}",
+            "Last checked": "={{ $json.checkedAt }}"
+          },
+          "matchingColumns": [
+            "Domain"
+          ],
+          "schema": [
+            {
+              "id": "Domain",
+              "displayName": "Domain",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Mail provider",
+              "displayName": "Mail provider",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Mail gateway",
+              "displayName": "Mail gateway",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "SPF",
+              "displayName": "SPF",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "DMARC",
+              "displayName": "DMARC",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "DKIM",
+              "displayName": "DKIM",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "DNS provider",
+              "displayName": "DNS provider",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "CAA",
+              "displayName": "CAA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Tech stack",
+              "displayName": "Tech stack",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "SaaS signals",
+              "displayName": "SaaS signals",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "SaaS count",
+              "displayName": "SaaS count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Subdomain CNAMEs",
+              "displayName": "Subdomain CNAMEs",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "TLS issuer",
+              "displayName": "TLS issuer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "TLS expires",
+              "displayName": "TLS expires",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "TLS days left",
+              "displayName": "TLS days left",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Final URL",
+              "displayName": "Final URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "HTTP status",
+              "displayName": "HTTP status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Site title",
+              "displayName": "Site title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Social links",
+              "displayName": "Social links",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Role emails",
+              "displayName": "Role emails",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Robots / sitemap",
+              "displayName": "Robots / sitemap",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Last checked",
+              "displayName": "Last checked",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "de000001-0001-4a10-9a10-000000000008",
+      "name": "Save to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        450,
+        260
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// One Slack digest built from the cleaned per-domain items.\nconst rows = $('Clean fields').all().map((i) => i.json);\nconst ok = rows.filter((r) => String(r.status || '').indexOf('OK') === 0);\nconst failed = rows.filter((r) => String(r.status || '').indexOf('OK') !== 0);\n\nconst lines = ok.map((r) => {\n  const bits = [];\n  if (r.mailProvider) bits.push('mail ' + r.mailProvider);\n  if (r.techStack) bits.push('tech ' + r.techStack);\n  if (r.saasCount !== '' && r.saasCount != null) bits.push(r.saasCount + ' SaaS signals');\n  if (r.tlsIssuer) bits.push('TLS ' + r.tlsIssuer + (r.tlsDaysLeft !== '' && r.tlsDaysLeft != null ? ' ' + r.tlsDaysLeft + 'd' : ''));\n  if (r.dmarc) bits.push('DMARC ' + r.dmarc);\n  if (r.roleEmails) bits.push('email ' + r.roleEmails);\n  return '*' + r.domain + '* — ' + (bits.join(' · ') || 'enriched');\n});\nconst problems = failed.map((r) => '⚠️ ' + r.domain + ': ' + (r.notes || r.status));\n\nreturn [{\n  json: {\n    count: ok.length,\n    failed: failed.length,\n    digest: lines.concat(problems).join('\\n') || 'No domains were returned.',\n  },\n}];\n"
+      },
+      "id": "de000001-0001-4a10-9a10-000000000009",
+      "name": "Build Slack digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0000000000",
+          "mode": "list",
+          "cachedResultName": "#lead-enrichment"
+        },
+        "text": "=🧩 *Domain Enrich digest* — {{ $json.count }} domain(s) OK{{ $json.failed ? ', ' + $json.failed + ' failed' : '' }}\n{{ $json.digest }}",
+        "otherOptions": {}
+      },
+      "id": "de000001-0001-4a10-9a10-000000000010",
+      "name": "Post digest to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        980,
+        260
+      ]
+    }
+  ],
+  "connections": {
+    "Manual — test run": {
+      "main": [
+        [
+          {
+            "node": "Config (edit domains here)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every day 08:00 UTC": {
+      "main": [
+        [
+          {
+            "node": "Config (edit domains here)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook — GET /webhook/domain-enrich": {
+      "main": [
+        [
+          {
+            "node": "Config (edit domains here)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config (edit domains here)": {
+      "main": [
+        [
+          {
+            "node": "Domain Enrich",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Domain Enrich": {
+      "main": [
+        [
+          {
+            "node": "Clean fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean fields": {
+      "main": [
+        [
+          {
+            "node": "Save to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Build Slack digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Slack digest": {
+      "main": [
+        [
+          {
+            "node": "Post digest to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false
+}
