@@ -1,0 +1,596 @@
+{
+  "name": "Shopify Store Spy → Google Sheets + Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Shopify Store Spy → Google Sheets + Slack (setup)\n\n1. **API key** — create a *Header Auth* credential named `RapidAPI key`:\n   - Name: `x-rapidapi-key`\n   - Value: your key from rapidapi.com/김건엽/api/shopify-store-spy-e-commerce-intelligence-api\n   - Pick it in the **Shopify Store Spy** HTTP node.\n   - API.market instead? URL → `https://prod.api.market/api/v1/smart-data-api/shopify-store-spy-api/v1/shopify-spy`, credential header name → `x-api-market-key`, and delete the `x-rapidapi-host` header in the HTTP node.\n\n2. **Domains** — open **Config** and edit `domains`: comma-separated store domains, e.g. `www.allbirds.com,kith.com`. One API call analyzes up to 5 stores; for a longer list, copy the Config + HTTP nodes with the next 5 domains, or use the Google Sheets script template (it batches automatically).\n\n3. **Google Sheets** — pick your spreadsheet in **Save to Google Sheets** (create a tab named `Stores` with the header row from README) and choose your Google Sheets credential.\n\n4. **Slack** — pick your channel + credential in **Post digest to Slack**. Not using Slack? Right-click that node → *Deactivate* — the sheet is written before it.\n\n5. Press **Execute workflow** once, then switch the workflow to **Active**.\n\nData: public Shopify storefront surfaces only; official business emails are PII-filtered by the API.",
+        "height": 520,
+        "width": 520,
+        "color": 5
+      },
+      "id": "c5a1e000-0002-4b20-9c20-000000000000",
+      "name": "Sticky Note — Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -820,
+        -420
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * *"
+            }
+          ]
+        }
+      },
+      "id": "c5a1e000-0002-4b20-9c20-000000000001",
+      "name": "Every day 08:00 UTC",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -560,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c5a1e000-0002-4b20-9c20-000000000101",
+              "name": "domains",
+              "value": "www.allbirds.com,kith.com",
+              "type": "string"
+            },
+            {
+              "id": "c5a1e000-0002-4b20-9c20-000000000102",
+              "name": "maxProducts",
+              "value": 100,
+              "type": "number"
+            },
+            {
+              "id": "c5a1e000-0002-4b20-9c20-000000000103",
+              "name": "includeCollections",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "c5a1e000-0002-4b20-9c20-000000000104",
+              "name": "includeTechStack",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "c5a1e000-0002-4b20-9c20-000000000105",
+              "name": "includeContacts",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "c5a1e000-0002-4b20-9c20-000000000106",
+              "name": "sortBy",
+              "value": "default",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c5a1e000-0002-4b20-9c20-000000000002",
+      "name": "Config (edit domains here)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -340,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://shopify-store-spy-e-commerce-intelligence-api.p.rapidapi.com/v1/shopify-spy",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "domain",
+              "value": "={{ $json.domains }}"
+            },
+            {
+              "name": "maxProducts",
+              "value": "={{ $json.maxProducts }}"
+            },
+            {
+              "name": "includeCollections",
+              "value": "={{ $json.includeCollections }}"
+            },
+            {
+              "name": "includeTechStack",
+              "value": "={{ $json.includeTechStack }}"
+            },
+            {
+              "name": "includeContacts",
+              "value": "={{ $json.includeContacts }}"
+            },
+            {
+              "name": "sortBy",
+              "value": "={{ $json.sortBy }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-rapidapi-host",
+              "value": "shopify-store-spy-e-commerce-intelligence-api.p.rapidapi.com"
+            }
+          ]
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 120000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "c5a1e000-0002-4b20-9c20-000000000003",
+      "name": "Shopify Store Spy",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -100,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "RapidAPI key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// One API response -> one item per store, shaped for the Stores sheet columns.\nconst response = $input.first().json;\n\nconst SIGNAL_LABELS = {\n  discountHeavy: 'discount-heavy',\n  soldOutPressure: 'sold-out pressure',\n  recentlyActive: 'recently active',\n  hasEmailMarketingStack: 'email marketing stack',\n  hasPaidAdPixels: 'ad pixels',\n  hasReviewsApp: 'reviews app',\n};\n\nconst now = new Date().toISOString();\n\nif (!response || response.ok !== true) {\n  const message =\n    (response && response.error && response.error.message) ||\n    (response && response.message) ||\n    'API request failed — check the API key credential and your domains.';\n  return [{ json: { domain: '(request failed)', ok: false, status: 'Error', notes: message, checkedAt: now } }];\n}\n\nconst results = Array.isArray(response.results) ? response.results : (response.storeSummary ? [response] : []);\nconst complete = response.complete !== false;\nconst topWarnings = Array.isArray(response.warnings) ? response.warnings : [];\n\nreturn results.map((r) => {\n  const s = r.storeSummary || {};\n  const price = s.priceStats || {};\n  const disc = s.discountStats || {};\n  const avail = s.availability || {};\n  const rec = s.recency || {};\n  const signals = s.signals || {};\n  const tech = Array.isArray(s.techStackNames)\n    ? s.techStackNames\n    : (Array.isArray(s.techStack) ? s.techStack.map((t) => t.name) : []);\n  const emails = Array.isArray(s.businessEmails) ? s.businessEmails : [];\n  const socials = Array.isArray(s.socialLinks) ? s.socialLinks.map((x) => x.platform + ': ' + x.url) : [];\n  const activeSignals = Object.keys(signals).filter((k) => signals[k]).map((k) => SIGNAL_LABELS[k] || k);\n\n  const notes = [];\n  if (r.ok !== true) notes.push((r.error && r.error.message) || 'The store could not be analyzed.');\n  if (s.currencyLocalized) notes.push('Prices localised to ' + s.currency + ' (store base currency ' + s.baseCurrency + ').');\n  if (!complete) notes.push('Partial response (complete=false): a store failed or the 24-second API budget was reached.');\n  (Array.isArray(r.warnings) ? r.warnings : []).concat(topWarnings).forEach((w) => notes.push(w));\n\n  return {\n    json: {\n      domain: r.domain || r.input || '',\n      ok: r.ok === true,\n      status: r.ok === true ? (complete ? 'OK' : 'OK (partial)') : 'Error: ' + ((r.error && r.error.code) || 'failed'),\n      storeName: s.storeName || '',\n      currency: s.currency || price.currency || '',\n      productsAnalyzed: s.productsReturned != null ? s.productsReturned : (Array.isArray(r.products) ? r.products.length : ''),\n      catalogSize: s.catalogSize != null ? s.catalogSize : '',\n      newLast30Days: rec.newLast30Days != null ? rec.newLast30Days : '',\n      updatedLast30Days: rec.updatedLast30Days != null ? rec.updatedLast30Days : '',\n      avgPrice: price.avgPrice != null ? price.avgPrice : '',\n      medianPrice: price.medianPrice != null ? price.medianPrice : '',\n      minPrice: price.minPrice != null ? price.minPrice : '',\n      maxPrice: price.maxPrice != null ? price.maxPrice : '',\n      discountedSharePct: disc.discountedSharePct != null ? disc.discountedSharePct : '',\n      avgDiscountPct: disc.avgDiscountPct != null ? disc.avgDiscountPct : '',\n      maxDiscountPct: disc.maxDiscountPct != null ? disc.maxDiscountPct : '',\n      soldOutSharePct: avail.soldOutSharePct != null ? avail.soldOutSharePct : '',\n      latestUpdatedAt: rec.latestUpdatedAt || '',\n      techStack: tech.join(', '),\n      businessEmails: emails.join(', '),\n      socialLinks: socials.join('\\n'),\n      signals: activeSignals.join(', '),\n      storeUrl: r.url || (s.domain ? 'https://' + s.domain : ''),\n      notes: notes.join(' '),\n      checkedAt: now,\n    },\n  };\n});\n"
+      },
+      "id": "c5a1e000-0002-4b20-9c20-000000000004",
+      "name": "Clean fields",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        160,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Stores",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Domain": "={{ $json.domain }}",
+            "Status": "={{ $json.status }}",
+            "Store name": "={{ $json.storeName }}",
+            "Currency": "={{ $json.currency }}",
+            "Products analyzed": "={{ $json.productsAnalyzed }}",
+            "Catalog size": "={{ $json.catalogSize }}",
+            "New (30d)": "={{ $json.newLast30Days }}",
+            "Updated (30d)": "={{ $json.updatedLast30Days }}",
+            "Avg price": "={{ $json.avgPrice }}",
+            "Median price": "={{ $json.medianPrice }}",
+            "Min price": "={{ $json.minPrice }}",
+            "Max price": "={{ $json.maxPrice }}",
+            "Discounted %": "={{ $json.discountedSharePct }}",
+            "Avg discount %": "={{ $json.avgDiscountPct }}",
+            "Max discount %": "={{ $json.maxDiscountPct }}",
+            "Sold out %": "={{ $json.soldOutSharePct }}",
+            "Latest product update (UTC)": "={{ $json.latestUpdatedAt }}",
+            "Tech stack (apps & pixels)": "={{ $json.techStack }}",
+            "Business emails": "={{ $json.businessEmails }}",
+            "Social links": "={{ $json.socialLinks }}",
+            "Signals": "={{ $json.signals }}",
+            "Store URL": "={{ $json.storeUrl }}",
+            "Error / notes": "={{ $json.notes }}",
+            "Last checked": "={{ $json.checkedAt }}"
+          },
+          "matchingColumns": [
+            "Domain"
+          ],
+          "schema": [
+            {
+              "id": "Domain",
+              "displayName": "Domain",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Store name",
+              "displayName": "Store name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Currency",
+              "displayName": "Currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Products analyzed",
+              "displayName": "Products analyzed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Catalog size",
+              "displayName": "Catalog size",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "New (30d)",
+              "displayName": "New (30d)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Updated (30d)",
+              "displayName": "Updated (30d)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Avg price",
+              "displayName": "Avg price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Median price",
+              "displayName": "Median price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Min price",
+              "displayName": "Min price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Max price",
+              "displayName": "Max price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Discounted %",
+              "displayName": "Discounted %",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Avg discount %",
+              "displayName": "Avg discount %",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Max discount %",
+              "displayName": "Max discount %",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Sold out %",
+              "displayName": "Sold out %",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Latest product update (UTC)",
+              "displayName": "Latest product update (UTC)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Tech stack (apps & pixels)",
+              "displayName": "Tech stack (apps & pixels)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Business emails",
+              "displayName": "Business emails",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Social links",
+              "displayName": "Social links",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Signals",
+              "displayName": "Signals",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Store URL",
+              "displayName": "Store URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Error / notes",
+              "displayName": "Error / notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Last checked",
+              "displayName": "Last checked",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "c5a1e000-0002-4b20-9c20-000000000005",
+      "name": "Save to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        420,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// One Slack digest built from the cleaned per-store items.\nconst rows = $('Clean fields').all().map((i) => i.json);\nconst ok = rows.filter((r) => r.ok);\nconst failed = rows.filter((r) => !r.ok);\n\nconst fmt = (n) => (n === '' || n == null ? '?' : Number(n).toLocaleString('en-US'));\n\nconst lines = ok.map((r) => {\n  const price = r.avgPrice !== '' ? `${r.currency} ${fmt(r.avgPrice)} avg (${fmt(r.minPrice)}–${fmt(r.maxPrice)})` : 'no price data';\n  const sale = r.discountedSharePct ? ` · ${r.discountedSharePct}% on sale (avg −${r.avgDiscountPct}%)` : '';\n  const apps = r.techStack ? ' · ' + r.techStack.split(', ').slice(0, 6).join(', ') : '';\n  const email = r.businessEmails ? ' · ' + r.businessEmails : '';\n  return `*${r.storeName || r.domain}* (${r.domain}) — ${fmt(r.catalogSize)} products · ${fmt(r.newLast30Days)} new / ${fmt(r.updatedLast30Days)} updated in 30d · ${price}${sale}${apps}${email}`;\n});\nconst problems = failed.map((r) => `⚠️ ${r.domain}: ${r.notes || r.status}`);\n\nreturn [{\n  json: {\n    count: ok.length,\n    failed: failed.length,\n    digest: lines.concat(problems).join('\\n') || 'No stores were returned.',\n  },\n}];\n"
+      },
+      "id": "c5a1e000-0002-4b20-9c20-000000000006",
+      "name": "Build Slack digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0000000000",
+          "mode": "list",
+          "cachedResultName": "#ecommerce-intel"
+        },
+        "text": "=🛍️ *Shopify Store Spy digest* — {{ $json.count }} store(s) OK{{ $json.failed ? ', ' + $json.failed + ' failed' : '' }}\n{{ $json.digest }}",
+        "otherOptions": {}
+      },
+      "id": "c5a1e000-0002-4b20-9c20-000000000007",
+      "name": "Post digest to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        940,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Every day 08:00 UTC": {
+      "main": [
+        [
+          {
+            "node": "Config (edit domains here)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config (edit domains here)": {
+      "main": [
+        [
+          {
+            "node": "Shopify Store Spy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shopify Store Spy": {
+      "main": [
+        [
+          {
+            "node": "Clean fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean fields": {
+      "main": [
+        [
+          {
+            "node": "Save to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Build Slack digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Slack digest": {
+      "main": [
+        [
+          {
+            "node": "Post digest to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false
+}

@@ -32,6 +32,13 @@ strategy loop, n8n, Claude Desktop, Cursor, or any other MCP client.
   that run an Actor, print a table and save **JSON + CSV**.
 - `n8n/` — six importable n8n workflows (whale alerts, insider cluster-buy alerts,
   prediction-market arbitrage, macro pause windows, Congress cluster buys, GitHub breakouts).
+- `nocode-templates/shopify-spy/` — **no-code templates for non-developers**: a Google Sheets
+  Apps Script and an importable n8n workflow that turn a list of Shopify domains into a store
+  research sheet (catalog size, new products in 30 days, price range, discounts, sold-out %,
+  installed apps & pixels, PII-filtered business emails) via the
+  [Shopify Store Spy & E-commerce Intelligence API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/shopify-store-spy-e-commerce-intelligence-api)
+  (`/v1/shopify-spy`; also on [API.market](https://api.market/store/smart-data-api), slug
+  `shopify-store-spy-api`). Free sample needs no key.
 - `samples/` — **real rows** captured from live runs, so you can see the schema before spending
   a cent.
 
@@ -565,6 +572,11 @@ n8n/
   macro_pause_window_alert.json
   congress_bipartisan_cluster_alert.json
   github_trending_breakout_alert.json
+nocode-templates/
+  shopify-spy/
+    README.md
+    google-sheets-apps-script.gs
+    n8n-shopify-spy-workflow.json
 samples/
   01_crypto_futures_squeeze.json
   03_hyperliquid_whales_funding.json
