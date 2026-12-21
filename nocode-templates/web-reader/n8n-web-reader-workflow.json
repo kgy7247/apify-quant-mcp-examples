@@ -1,0 +1,628 @@
+{
+  "name": "AI Agent Web Reader & llms.txt Parser → Google Sheets + Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## AI Agent Web Reader & llms.txt Parser → Google Sheets + Slack (setup)\n\n1. **API key** — create a *Header Auth* credential named `RapidAPI key`:\n   - Name: `x-rapidapi-key`\n   - Value: your key from rapidapi.com/김건엽/api/ai-agent-web-reader-llms-txt-parser-api\n   - Pick it in the **Web Reader** HTTP Request node.\n   - **Direct hub (no key, no signup)?** URL → `https://hub.celldc.top/apps/smart-data-api/v1/web-reader`, set the node's Authentication → *None*, and delete the `x-rapidapi-host` header.\n   - **API.market instead?** URL → `https://prod.api.market/api/v1/smart-data-api/web-reader-api/v1/web-reader`, credential header name → `x-api-market-key`, and delete the `x-rapidapi-host` header.\n\n2. **URLs sheet** — create a tab named `URLs` and paste the header row from the README (21 columns, A:U: URL … Last checked). **Save to Google Sheets** is *Append or Update* matched on `URL`, so repeated runs refresh the same rows.\n\n3. **URLs** — open **Config (edit URLs here)** and edit `urls`: comma-separated public page URLs, e.g. `https://apify.com/,https://linear.app` (one API call per URL). `includeMarkdown`, `includeLlmstxt`, `includeLinks` and `maxChars` (500–200000, default 20000) are in the same node.\n\n4. **Triggers** — **Manual** (press Execute workflow), **Schedule** (daily 08:00 UTC) or **Webhook** `GET https://<your-n8n>/webhook/web-reader?urls=https://apify.com/,https://linear.app` (a `urls` or `url` query value overrides the Config default).\n\n5. **Google Sheets** — pick your spreadsheet (and Google Sheets credential) in **Save to Google Sheets**; it uses the `URLs` tab.\n\n6. **Slack** — pick your channel + credential in **Post digest to Slack**. Not using Slack? Right-click that node → *Deactivate* — the sheet is written before it.\n\n7. Press **Execute workflow** once, check the URLs sheet and the Slack message, then switch the workflow to **Active**.\n\nData: public, keyless pages only — one URL over HTTPS, no login, cookies, JavaScript execution or headless browser. Invalid URLs (IP address, localhost, .local, ftp://) become `Error: invalid_url` rows without calling the API. Pages that render only in the browser may return little text. The Apps Script template also fills JSON_LD and Links helper tabs.",
+        "height": 820,
+        "width": 560,
+        "color": 5
+      },
+      "id": "7e000001-0001-4a10-9a10-000000000001",
+      "name": "Sticky Note — Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -960,
+        -460
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "7e000001-0001-4a10-9a10-000000000002",
+      "name": "Manual — test run",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -620,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * *"
+            }
+          ]
+        }
+      },
+      "id": "7e000001-0001-4a10-9a10-000000000003",
+      "name": "Every day 08:00 UTC",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -620,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "web-reader",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "7e000001-0001-4a10-9a10-000000000004",
+      "name": "Webhook — GET /webhook/web-reader",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -620,
+        540
+      ],
+      "webhookId": "7e000001-0001-4a10-9a10-000000000004"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7e000001-0001-4a10-9a10-000000000101",
+              "name": "urls",
+              "type": "string",
+              "value": "={{ ($json.query || {}).urls || ($json.query || {}).url || ($json.body || {}).urls || ($json.body || {}).url || 'https://apify.com/,https://linear.app' }}"
+            },
+            {
+              "id": "7e000001-0001-4a10-9a10-000000000102",
+              "name": "includeMarkdown",
+              "type": "boolean",
+              "value": true
+            },
+            {
+              "id": "7e000001-0001-4a10-9a10-000000000103",
+              "name": "includeLlmstxt",
+              "type": "boolean",
+              "value": true
+            },
+            {
+              "id": "7e000001-0001-4a10-9a10-000000000104",
+              "name": "includeLinks",
+              "type": "boolean",
+              "value": true
+            },
+            {
+              "id": "7e000001-0001-4a10-9a10-000000000105",
+              "name": "maxChars",
+              "type": "number",
+              "value": 20000
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "7e000001-0001-4a10-9a10-000000000005",
+      "name": "Config (edit URLs here)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -340,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// One item per valid public URL, carrying the shared options from Config.\n// Bare hosts get https://, http:// is upgraded, #hash is dropped, the host is lowercased.\n// Obviously invalid URLs (IP address, localhost, .local, ftp://, credentials, custom port)\n// are skipped here and turned into \"Error: invalid_url\" rows by Clean fields.\nconst cfg = $('Config (edit URLs here)').first().json;\n\nconst normalize = (v) => {\n  let s = String(v || '').trim();\n  if (!s) return '';\n  s = s.replace(/\\s+/g, '');\n  if (!/^[a-z][a-z0-9+.-]*:\\/\\//i.test(s)) s = 'https://' + s;\n  const m = /^([a-z][a-z0-9+.-]*):\\/\\/(.*)$/i.exec(s);\n  if (!m) return s;\n  let scheme = m[1].toLowerCase();\n  let rest = m[2].replace(/#.*$/, '');\n  let cut = rest.length;\n  const slash = rest.indexOf('/');\n  const query = rest.indexOf('?');\n  if (slash !== -1) cut = Math.min(cut, slash);\n  if (query !== -1) cut = Math.min(cut, query);\n  const authority = rest.slice(0, cut);\n  const tail = rest.slice(cut);\n  const at = authority.lastIndexOf('@');\n  const creds = at !== -1 ? authority.slice(0, at) : '';\n  let hostport = at !== -1 ? authority.slice(at + 1) : authority;\n  let port = '';\n  const pm = /^(.*):(\\d+)$/.exec(hostport);\n  if (pm) { hostport = pm[1]; port = pm[2]; }\n  hostport = hostport.toLowerCase().replace(/\\.$/, '');\n  if (scheme === 'http') scheme = 'https';\n  const portPart = port && port !== '443' && port !== '80' ? ':' + port : '';\n  let path = tail;\n  if (!path) path = '/';\n  else if (path.charAt(0) === '?') path = '/' + path;\n  return scheme + '://' + (creds ? creds + '@' : '') + hostport + portPart + path;\n};\n\nconst isValid = (normalized) => {\n  if (!normalized) return false;\n  const m = /^([a-z][a-z0-9+.-]*):\\/\\/([^\\/?#]*)(.*)$/i.exec(normalized);\n  if (!m) return false;\n  const scheme = m[1].toLowerCase();\n  if (scheme !== 'http' && scheme !== 'https') return false;\n  const authority = m[2];\n  if (!authority || authority.indexOf('@') !== -1) return false;\n  let host = authority;\n  let port = '';\n  const pm = /^(.*):(\\d+)$/.exec(authority);\n  if (pm) { host = pm[1]; port = pm[2]; }\n  if (port && port !== '443') return false;\n  host = host.toLowerCase().replace(/\\.$/, '');\n  if (!host || host === 'localhost' || host.slice(-10) === '.localhost') return false;\n  if (host.indexOf('[') !== -1 || host.indexOf(']') !== -1 || host.indexOf(':') !== -1) return false;\n  if (/^\\d{1,3}(\\.\\d{1,3}){3}$/.test(host)) return false;\n  if (host.indexOf('..') !== -1 || host.charAt(0) === '.' || host.indexOf('.') === -1) return false;\n  if (/\\.(local|internal|corp|localdomain|home|lan)$/.test(host)) return false;\n  return true;\n};\n\nconst includeMarkdown = cfg.includeMarkdown !== false;\nconst includeLlmstxt = cfg.includeLlmstxt !== false;\nconst includeLinks = cfg.includeLinks !== false;\nlet maxChars = Number(cfg.maxChars);\nif (!Number.isFinite(maxChars)) maxChars = 20000;\nif (maxChars < 500) maxChars = 500;\nif (maxChars > 200000) maxChars = 200000;\n\nconst raw = String(cfg.urls || '').split(/[\\s,;]+/).map((s) => s.trim()).filter(Boolean);\nconst seen = new Set();\nconst out = [];\nfor (const entry of raw) {\n  const url = normalize(entry);\n  const key = url.toLowerCase();\n  if (!url || seen.has(key)) continue;\n  seen.add(key);\n  if (!isValid(url)) continue;\n  out.push({ json: { url, includeMarkdown, includeLlmstxt, includeLinks, maxChars } });\n}\nif (!out.length) {\n  out.push({ json: { url: '', includeMarkdown, includeLlmstxt, includeLinks, maxChars } });\n}\nreturn out;\n"
+      },
+      "id": "7e000001-0001-4a10-9a10-000000000006",
+      "name": "Prepare targets",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -80,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://ai-agent-web-reader-llms-txt-parser-api.p.rapidapi.com/v1/web-reader",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "url",
+              "value": "={{ $json.url }}"
+            },
+            {
+              "name": "includeMarkdown",
+              "value": "={{ $json.includeMarkdown }}"
+            },
+            {
+              "name": "includeLlmstxt",
+              "value": "={{ $json.includeLlmstxt }}"
+            },
+            {
+              "name": "includeLinks",
+              "value": "={{ $json.includeLinks }}"
+            },
+            {
+              "name": "maxChars",
+              "value": "={{ $json.maxChars }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-rapidapi-host",
+              "value": "ai-agent-web-reader-llms-txt-parser-api.p.rapidapi.com"
+            }
+          ]
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 120000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "autodetect"
+            }
+          }
+        }
+      },
+      "id": "7e000001-0001-4a10-9a10-000000000007",
+      "name": "Web Reader",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        180,
+        260
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "RapidAPI key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// One API response per URL -> rows shaped for the URLs sheet columns.\n// Invalid URLs never reach the API: they become \"Error: invalid_url\" rows here.\nconst cfg = $('Config (edit URLs here)').first().json;\n\nconst normalize = (v) => {\n  let s = String(v || '').trim();\n  if (!s) return '';\n  s = s.replace(/\\s+/g, '');\n  if (!/^[a-z][a-z0-9+.-]*:\\/\\//i.test(s)) s = 'https://' + s;\n  const m = /^([a-z][a-z0-9+.-]*):\\/\\/(.*)$/i.exec(s);\n  if (!m) return s;\n  let scheme = m[1].toLowerCase();\n  let rest = m[2].replace(/#.*$/, '');\n  let cut = rest.length;\n  const slash = rest.indexOf('/');\n  const query = rest.indexOf('?');\n  if (slash !== -1) cut = Math.min(cut, slash);\n  if (query !== -1) cut = Math.min(cut, query);\n  const authority = rest.slice(0, cut);\n  const tail = rest.slice(cut);\n  const at = authority.lastIndexOf('@');\n  const creds = at !== -1 ? authority.slice(0, at) : '';\n  let hostport = at !== -1 ? authority.slice(at + 1) : authority;\n  let port = '';\n  const pm = /^(.*):(\\d+)$/.exec(hostport);\n  if (pm) { hostport = pm[1]; port = pm[2]; }\n  hostport = hostport.toLowerCase().replace(/\\.$/, '');\n  if (scheme === 'http') scheme = 'https';\n  const portPart = port && port !== '443' && port !== '80' ? ':' + port : '';\n  let path = tail;\n  if (!path) path = '/';\n  else if (path.charAt(0) === '?') path = '/' + path;\n  return scheme + '://' + (creds ? creds + '@' : '') + hostport + portPart + path;\n};\n\nconst isValid = (normalized) => {\n  if (!normalized) return false;\n  const m = /^([a-z][a-z0-9+.-]*):\\/\\/([^\\/?#]*)(.*)$/i.exec(normalized);\n  if (!m) return false;\n  const scheme = m[1].toLowerCase();\n  if (scheme !== 'http' && scheme !== 'https') return false;\n  const authority = m[2];\n  if (!authority || authority.indexOf('@') !== -1) return false;\n  let host = authority;\n  let port = '';\n  const pm = /^(.*):(\\d+)$/.exec(authority);\n  if (pm) { host = pm[1]; port = pm[2]; }\n  if (port && port !== '443') return false;\n  host = host.toLowerCase().replace(/\\.$/, '');\n  if (!host || host === 'localhost' || host.slice(-10) === '.localhost') return false;\n  if (host.indexOf('[') !== -1 || host.indexOf(']') !== -1 || host.indexOf(':') !== -1) return false;\n  if (/^\\d{1,3}(\\.\\d{1,3}){3}$/.test(host)) return false;\n  if (host.indexOf('..') !== -1 || host.charAt(0) === '.' || host.indexOf('.') === -1) return false;\n  if (/\\.(local|internal|corp|localdomain|home|lan)$/.test(host)) return false;\n  return true;\n};\n\nconst MAX_SHEET_MARKDOWN = 45000; // Google Sheets allows 50,000 chars per cell — keep headroom.\nconst checkedAt = new Date().toISOString();\nconst fmtDate = (iso) => {\n  const m = /^(\\d{4}-\\d{2}-\\d{2})/.exec(String(iso || ''));\n  return m ? m[1] : (iso ? String(iso) : '');\n};\nconst fmtInt = (n) => (n === null || n === undefined || n === '' ? '' : String(n).replace(/\\B(?=(\\d{3})+(?!\\d))/g, ','));\nconst numOrBlank = (v) => (v === null || v === undefined || v === '' ? '' : v);\nconst trimNote = (t) => String(t || '').trim().replace(/^•\\s*/, '');\n\nconst jsonLdText = (j) => {\n  if (!j || j.found !== true) return 'No';\n  const bits = ['Yes'];\n  if (j.blockCount !== null && j.blockCount !== undefined) bits.push(j.blockCount + ' block(s)');\n  const itemsArr = Array.isArray(j.items) ? j.items : [];\n  bits.push(itemsArr.length + ' item(s)');\n  const types = Array.isArray(j.types) ? j.types : [];\n  if (types.length) bits.push(types.slice(0, 6).join(', ') + (types.length > 6 ? ' +' + (types.length - 6) : ''));\n  if (j.parseErrors) bits.push(j.parseErrors + ' parse error(s)');\n  return bits.join(' · ');\n};\n\nconst llmsText = (llms) => {\n  if (!llms) return '';\n  if (llms.exists !== true) return 'No';\n  const bits = ['Yes'];\n  if (llms.sectionCount !== null && llms.sectionCount !== undefined) bits.push(llms.sectionCount + ' section(s)');\n  if (llms.linkCount !== null && llms.linkCount !== undefined) bits.push(fmtInt(llms.linkCount) + ' link(s)');\n  if (llms.bytes !== null && llms.bytes !== undefined) bits.push(fmtInt(llms.bytes) + ' bytes');\n  return bits.join(' · ');\n};\n\nconst emptyRow = (url, status, notes) => ({\n  url: url || '',\n  status,\n  finalUrl: '',\n  http: '',\n  title: '',\n  description: '',\n  siteName: '',\n  lang: '',\n  chars: '',\n  words: '',\n  tokens: '',\n  headings: '',\n  truncated: '',\n  jsonLd: '',\n  llmsTxt: '',\n  links: '',\n  published: '',\n  modified: '',\n  markdown: '',\n  notes: notes || '',\n  checkedAt,\n});\n\nconst rawEntries = String(cfg.urls || '').split(/[\\s,;]+/).map((s) => s.trim()).filter(Boolean);\nconst seen = new Set();\nconst entries = [];\nfor (const raw of rawEntries) {\n  const url = normalize(raw);\n  const key = url.toLowerCase();\n  if (!url || seen.has(key)) continue;\n  seen.add(key);\n  entries.push({ url, valid: isValid(url) });\n}\n\nconst prepared = $('Prepare targets').all().map((i) => i.json);\nconst items = $input.all();\nconst rows = [];\nlet respIndex = 0;\n\nfor (const entry of entries) {\n  if (!entry.valid) {\n    rows.push({\n      json: emptyRow(entry.url, 'Error: invalid_url', 'Invalid URL — enter a public page URL like https://apify.com/ or linear.app/pricing (no IP address, credentials, custom port, localhost or .local / .internal name).'),\n    });\n    continue;\n  }\n  const item = items[respIndex];\n  respIndex++;\n  let response = item ? item.json : null;\n  if (typeof response === 'string') {\n    try { response = JSON.parse(response); } catch (e) { response = { __text: response }; }\n  }\n  if (!response || response.ok !== true) {\n    let message = 'API request failed — check the API key credential and the URLs list.';\n    let code = '';\n    if (response && response.__text) {\n      const text = String(response.__text).slice(0, 160);\n      message = 'The page could not be read (non-JSON response): ' + text;\n      code = /502/.test(text) ? 'HTTP 502' : 'HTTP error';\n    } else if (response && response.error) {\n      if (typeof response.error === 'object') {\n        code = response.error.code || '';\n        message = response.error.message || response.error.code || message;\n      } else {\n        message = String(response.error);\n      }\n    } else if (response && response.message) {\n      message = String(response.message);\n    }\n    if (!code && /invalid api key/i.test(message)) code = 'HTTP 401';\n    if (!code && /rate limit|quota/i.test(message)) code = 'HTTP 429';\n    rows.push({ json: emptyRow(entry.url, 'Error: ' + (code || 'failed'), message) });\n    continue;\n  }\n\n  const page = response.page || {};\n  const meta = response.metadata || {};\n  const md = response.markdown || null;\n  const jsonLd = response.jsonLd || null;\n  const llms = response.llmsTxt || null;\n  const counts = response.counts || {};\n  const dates = meta.dates || {};\n  const truncated = !!(md && md.truncated === true);\n  const statusBits = [];\n  if (truncated) statusBits.push('truncated');\n  if (response.complete === false) statusBits.push('partial');\n\n  const mdText = (md && typeof md.text === 'string') ? md.text : '';\n  let markdownCell = mdText;\n  const notes = [];\n  if (markdownCell.length > MAX_SHEET_MARKDOWN) {\n    markdownCell = markdownCell.slice(0, MAX_SHEET_MARKDOWN) + '\\n…[cut for the sheet cell at ' + MAX_SHEET_MARKDOWN + ' chars — full Markdown is ' + mdText.length + ' chars]';\n    notes.push('Markdown cut for the sheet cell at ' + fmtInt(MAX_SHEET_MARKDOWN) + ' chars (full Markdown is ' + fmtInt(mdText.length) + ' chars).');\n  }\n  (Array.isArray(response.warnings) ? response.warnings : []).forEach((x) => { if (x) notes.push(String(x)); });\n  if (response.complete === false) notes.push('Partial response (complete=false): the ~24-second budget was reached — retry later.');\n  if (truncated && !(Array.isArray(response.warnings) && response.warnings.length) && md.originalCharCount !== undefined) {\n    notes.push('Markdown truncated to ' + fmtInt(md.charCount) + ' of ' + fmtInt(md.originalCharCount) + ' chars (maxChars=' + md.maxChars + ').');\n  }\n  if (!meta.title && (md ? md.charCount : 0) < 200) {\n    notes.push('Very little text returned — the page may draw its content in the browser (no JavaScript is executed). Try another URL or the site /llms.txt.');\n  }\n\n  rows.push({\n    json: {\n      url: entry.url,\n      status: statusBits.length ? 'OK (' + statusBits.join(', ') + ')' : 'OK',\n      finalUrl: page.finalUrl || response.url || '',\n      http: numOrBlank(page.httpStatus),\n      title: meta.title || '',\n      description: meta.description || '',\n      siteName: meta.siteName || '',\n      lang: meta.lang || '',\n      chars: numOrBlank(md ? md.charCount : counts.chars),\n      words: numOrBlank(md ? md.wordCount : counts.words),\n      tokens: numOrBlank(md ? md.estimatedTokens : counts.estimatedTokens),\n      headings: numOrBlank(md ? md.headingCount : counts.headings),\n      truncated: md ? (truncated ? 'Yes' : 'No') : '',\n      jsonLd: jsonLdText(jsonLd),\n      llmsTxt: llmsText(llms),\n      links: (Array.isArray(response.links) && response.links.length) ? response.links.length : numOrBlank(counts.links),\n      published: fmtDate(dates.publishedAt),\n      modified: fmtDate(dates.modifiedAt),\n      markdown: markdownCell,\n      notes: notes.join(' '),\n      checkedAt,\n    },\n  });\n}\nif (!rows.length) {\n  rows.push({ json: emptyRow('', 'Error', 'No URLs configured — edit the Config (edit URLs here) node.') });\n}\nreturn rows;\n"
+      },
+      "id": "7e000001-0001-4a10-9a10-000000000008",
+      "name": "Clean fields",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "URLs",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "URL": "={{ $json.url }}",
+            "Status": "={{ $json.status }}",
+            "Final URL": "={{ $json.finalUrl }}",
+            "HTTP": "={{ $json.http }}",
+            "Title": "={{ $json.title }}",
+            "Description": "={{ $json.description }}",
+            "Site name": "={{ $json.siteName }}",
+            "Lang": "={{ $json.lang }}",
+            "Chars": "={{ $json.chars }}",
+            "Words": "={{ $json.words }}",
+            "~Tokens": "={{ $json.tokens }}",
+            "Headings": "={{ $json.headings }}",
+            "Truncated": "={{ $json.truncated }}",
+            "JSON-LD": "={{ $json.jsonLd }}",
+            "llms.txt": "={{ $json.llmsTxt }}",
+            "Links": "={{ $json.links }}",
+            "Published": "={{ $json.published }}",
+            "Modified": "={{ $json.modified }}",
+            "Markdown": "={{ $json.markdown }}",
+            "Notes": "={{ $json.notes }}",
+            "Last checked": "={{ $json.checkedAt }}"
+          },
+          "matchingColumns": [
+            "URL"
+          ],
+          "schema": [
+            {
+              "id": "URL",
+              "displayName": "URL",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Final URL",
+              "displayName": "Final URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "HTTP",
+              "displayName": "HTTP",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Title",
+              "displayName": "Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Description",
+              "displayName": "Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Site name",
+              "displayName": "Site name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Lang",
+              "displayName": "Lang",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Chars",
+              "displayName": "Chars",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Words",
+              "displayName": "Words",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "~Tokens",
+              "displayName": "~Tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Headings",
+              "displayName": "Headings",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Truncated",
+              "displayName": "Truncated",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "JSON-LD",
+              "displayName": "JSON-LD",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "llms.txt",
+              "displayName": "llms.txt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Links",
+              "displayName": "Links",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Published",
+              "displayName": "Published",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Modified",
+              "displayName": "Modified",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Markdown",
+              "displayName": "Markdown",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Last checked",
+              "displayName": "Last checked",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "7e000001-0001-4a10-9a10-000000000009",
+      "name": "Save to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        720,
+        260
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// One Slack digest built from the cleaned per-URL rows.\nconst rows = $('Clean fields').all().map((i) => i.json);\nconst ok = rows.filter((r) => String(r.status || '').indexOf('OK') === 0);\nconst failed = rows.filter((r) => String(r.status || '').indexOf('OK') !== 0);\n\nconst lines = ok.map((r) => {\n  const bits = [];\n  if (r.chars !== '' && r.chars != null) bits.push(r.chars + ' chars');\n  if (r.tokens !== '' && r.tokens != null) bits.push('~' + r.tokens + ' tokens');\n  if (r.headings) bits.push(r.headings + ' headings');\n  if (r.jsonLd && r.jsonLd !== 'No') bits.push('JSON-LD ' + String(r.jsonLd).replace(/^Yes · /, ''));\n  if (r.llmsTxt) bits.push('llms.txt ' + r.llmsTxt);\n  if (r.links !== '' && r.links != null) bits.push(r.links + ' links');\n  if (String(r.status).indexOf('truncated') !== -1) bits.push('truncated at maxChars');\n  if (r.notes) bits.push(r.notes);\n  return '• *' + r.url + '* — ' + (bits.join(' · ') || 'OK');\n});\nconst problems = failed.map((r) => '⚠️ ' + (r.url || '(no URL)') + ': ' + (r.notes || r.status));\n\nreturn [{\n  json: {\n    count: ok.length,\n    failed: failed.length,\n    digest: lines.concat(problems).join('\\n') || 'No URLs were returned.',\n  },\n}];\n"
+      },
+      "id": "7e000001-0001-4a10-9a10-000000000010",
+      "name": "Build Slack digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1000,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0000000000",
+          "mode": "list",
+          "cachedResultName": "#web-reader"
+        },
+        "text": "=📖 *Web Reader digest* — {{ $json.count }} page(s) OK{{ $json.failed ? ', ' + $json.failed + ' failed' : '' }}\n{{ $json.digest }}",
+        "otherOptions": {}
+      },
+      "id": "7e000001-0001-4a10-9a10-000000000011",
+      "name": "Post digest to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1260,
+        260
+      ]
+    }
+  ],
+  "connections": {
+    "Manual — test run": {
+      "main": [
+        [
+          {
+            "node": "Config (edit URLs here)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every day 08:00 UTC": {
+      "main": [
+        [
+          {
+            "node": "Config (edit URLs here)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook — GET /webhook/web-reader": {
+      "main": [
+        [
+          {
+            "node": "Config (edit URLs here)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config (edit URLs here)": {
+      "main": [
+        [
+          {
+            "node": "Prepare targets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare targets": {
+      "main": [
+        [
+          {
+            "node": "Web Reader",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Web Reader": {
+      "main": [
+        [
+          {
+            "node": "Clean fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean fields": {
+      "main": [
+        [
+          {
+            "node": "Save to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Build Slack digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Slack digest": {
+      "main": [
+        [
+          {
+            "node": "Post digest to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false
+}

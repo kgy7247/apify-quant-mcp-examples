@@ -77,6 +77,13 @@ strategy loop, n8n, Claude Desktop, Cursor, or any other MCP client.
     [API.market](https://api.market/store/smart-data-api) slug `saas-monitor-api` — listing in
     review; the **Direct** hub call needs no key; Apify Actor 16 is in the private queue). Free
     sample: `https://hub.celldc.top/apps/smart-data-api/v1/saas-monitor/sample`
+  - `web-reader/` — type public page URLs → noise-removed LLM-ready Markdown, structured metadata,
+    JSON-LD schema.org items, `/llms.txt` probe and content links via the
+    [AI Agent Web Reader & llms.txt Parser API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/ai-agent-web-reader-llms-txt-parser-api)
+    (`/v1/web-reader`; Smart Data API v1.8.0; [API.market](https://api.market/store/smart-data-api)
+    slug `web-reader-api` — listing in review; the **Direct** hub call needs no key; Apify Actor 17
+    `kgy7247/web-reader` is in the private queue). Free sample:
+    `https://hub.celldc.top/apps/smart-data-api/v1/web-reader/sample`
 - `samples/` — **real rows** captured from live runs, so you can see the schema before spending
   a cent.
 
@@ -520,12 +527,12 @@ a plain JSON array.
 
 ## No-code templates (Google Sheets + n8n)
 
-Five copy-paste templates for non-developers, marketers and investors live in
+Six copy-paste templates for non-developers, marketers and investors live in
 [`nocode-templates/`](nocode-templates/README.md). Each has a Google Sheets Apps Script (menu
 button), an importable n8n workflow, a step-by-step README, and a **free sample with no API key**.
 They call the same Smart Data API endpoints sold on **RapidAPI** and **API.market** (free plans:
-100 calls/month); the B2B Domain Enrichment and SaaS Pricing & Changelog Monitor templates can also
-call the public hub directly with no key (`Direct`).
+100 calls/month); the B2B Domain Enrichment, SaaS Pricing & Changelog Monitor and AI Agent Web
+Reader templates can also call the public hub directly with no key (`Direct`).
 
 | Template | What you get | Free sample (no key) | RapidAPI | API.market |
 | --- | --- | --- | --- | --- |
@@ -534,6 +541,7 @@ call the public hub directly with no key (`Direct`).
 | 📈 [US Market, SEC & Macro Feed](nocode-templates/sec-macro-feed/README.md) | Three tabs: Form 4 insider trades & clusters, 13F institutional flows with conviction scores, macro calendar + trading-pause guard | [`/v1/sec-13f`](https://hub.celldc.top/apps/smart-data-api/v1/sec-13f?maxResults=10&sortBy=conviction) · light [`/v1/sec-form4`](https://hub.celldc.top/apps/smart-data-api/v1/sec-form4?maxFilings=60&minTransactionUsd=50000&transactionCodes=P,S) · [`/v1/macro-calendar`](https://hub.celldc.top/apps/smart-data-api/v1/macro-calendar?currencies=USD,EUR&windowDays=2&pastDays=1&maxEvents=10) | [US Market, SEC & Macro Feed API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/us-market-sec-macro-feed-api) | [store](https://api.market/store/smart-data-api/smart-data-api) · **Live** |
 | 🧩 [B2B Domain Enrichment & Tech-Stack Spy](nocode-templates/domain-enrich/README.md) | Domains → mail provider (MX) & gateways, SPF / DMARC / DKIM, DNS / CAA, tech stack, SaaS signals (TXT tokens + CNAME subdomains), TLS issuer / expiry / days left, social links, PII-filtered role emails | [`/v1/domain-enrich/sample`](https://hub.celldc.top/apps/smart-data-api/v1/domain-enrich/sample) | [B2B Domain Enrichment & Tech-Stack Spy API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/b2b-domain-enrichment-tech-stack-spy-api1) | [store](https://api.market/store/smart-data-api) · slug `b2b-domain-enrich-api` (in review) · Direct hub no key |
 | 🔔 [SaaS Pricing & Changelog Monitor](nocode-templates/saas-monitor/README.md) | Competitor SaaS domains → pricing page, plan tiers & prices, billing hints, `pricingHash`, changelog RSS/Atom latest entries & `changelogHash`, `/llms.txt`; change detection vs the stored hashes + Changes log & Slack alert | [`/v1/saas-monitor/sample`](https://hub.celldc.top/apps/smart-data-api/v1/saas-monitor/sample) | [SaaS Pricing & Changelog Monitor API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/saas-pricing-changelog-monitor-api) | [store](https://api.market/store/smart-data-api) · slug `saas-monitor-api` (in review) · Direct hub no key |
+| 📖 [AI Agent Web Reader & llms.txt Parser](nocode-templates/web-reader/README.md) | Public page URLs → noise-removed LLM-ready Markdown, structured metadata, JSON-LD schema.org items, `/llms.txt` probe, content links; JSON_LD / Links tabs + optional Slack summary | [`/v1/web-reader/sample`](https://hub.celldc.top/apps/smart-data-api/v1/web-reader/sample) | [AI Agent Web Reader & llms.txt Parser API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/ai-agent-web-reader-llms-txt-parser-api) | [store](https://api.market/store/smart-data-api) · slug `web-reader-api` (in review) · Direct hub no key |
 
 Template index, key headers and the full free-sample list: [`nocode-templates/README.md`](nocode-templates/README.md).
 
@@ -660,6 +668,10 @@ nocode-templates/
     README.md
     google-sheets-apps-script.gs
     n8n-saas-monitor-workflow.json
+  web-reader/
+    README.md
+    google-sheets-apps-script.gs
+    n8n-web-reader-workflow.json
 samples/
   01_crypto_futures_squeeze.json
   03_hyperliquid_whales_funding.json
