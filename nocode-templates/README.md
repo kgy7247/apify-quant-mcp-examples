@@ -11,13 +11,14 @@ a **free sample mode with no API key**.
 | 📊 **[ATS Job Signals](ats-job-signals/README.md)** | Type company job boards (Greenhouse / Lever / Ashby) → openings, new roles in 7 / 30 days, postings per day, remote %, top department, hiring velocity `surge` / `active` / `steady` | [Apps Script](ats-job-signals/google-sheets-apps-script.gs) · [n8n](ats-job-signals/n8n-ats-signals-workflow.json) · [README](ats-job-signals/README.md) | [`/v1/ats-jobs/sample`](https://hub.celldc.top/apps/smart-data-api/v1/ats-jobs/sample) (fixed company `greenhouse:stripe`, 5 jobs) |
 | 📈 **[US Market, SEC & Macro Feed](sec-macro-feed/README.md)** | Three tabs refreshed in one click: SEC Form 4 insider trades & cluster buys, 13F institutional flows with conviction scores, macro calendar with the trading-pause guard | [Apps Script](sec-macro-feed/google-sheets-apps-script.gs) · [n8n](sec-macro-feed/n8n-sec-macro-workflow.json) · [README](sec-macro-feed/README.md) | [`/v1/sec-form4`](https://hub.celldc.top/apps/smart-data-api/v1/sec-form4?maxFilings=60&minTransactionUsd=50000&transactionCodes=P,S) · [`/v1/sec-13f`](https://hub.celldc.top/apps/smart-data-api/v1/sec-13f?maxResults=10&sortBy=conviction) · [`/v1/macro-calendar`](https://hub.celldc.top/apps/smart-data-api/v1/macro-calendar?currencies=USD,EUR&windowDays=2&pastDays=1&maxEvents=10) (light live preview via the public hub) |
 | 🧩 **[B2B Domain Enrichment & Tech-Stack Spy](domain-enrich/README.md)** | Type company domains → mail provider (MX) & gateways, SPF / DMARC / DKIM, DNS provider, CAA, tech stack, SaaS signals (TXT tokens + CNAME subdomains), TLS issuer / expiry / days left, social links, PII-filtered role emails | [Apps Script](domain-enrich/google-sheets-apps-script.gs) · [n8n](domain-enrich/n8n-domain-enrich-workflow.json) · [README](domain-enrich/README.md) | [`/v1/domain-enrich/sample`](https://hub.celldc.top/apps/smart-data-api/v1/domain-enrich/sample) (fixed domain `linear.app`) |
+| 🔔 **[SaaS Pricing & Changelog Monitor](saas-monitor/README.md)** | Type competitor SaaS domains → auto-discovered pricing page, plan tiers & prices, billing hints, `pricingHash`, changelog RSS/Atom latest entries & `changelogHash`, `/llms.txt`; change detection against the stored hashes + Changes log & Slack alert | [Apps Script](saas-monitor/google-sheets-apps-script.gs) · [n8n](saas-monitor/n8n-saas-monitor-workflow.json) · [README](saas-monitor/README.md) | [`/v1/saas-monitor/sample`](https://hub.celldc.top/apps/smart-data-api/v1/saas-monitor/sample) (fixed domain `linear.app`) |
 
-All four APIs are served from the same API hub — `https://hub.celldc.top/apps/smart-data-api`
+All five APIs are served from the same API hub — `https://hub.celldc.top/apps/smart-data-api`
 (OpenAPI: `/openapi.json`) — and sold on **RapidAPI** and **API.market** (free plans give you 100
-calls/month). The B2B Domain Enrichment template can also call the hub **directly with no key**
-(choose `Direct` in Settings!B3, or Authentication → *None* in n8n). Pick one marketplace per
-template; the Apps Script has a **Marketplace** dropdown and the n8n workflow explains the
-API.market and Direct edits in its sticky note.
+calls/month). The B2B Domain Enrichment and SaaS Pricing & Changelog Monitor templates can also
+call the hub **directly with no key** (choose `Direct` in Settings!B3, or Authentication → *None*
+in n8n). Pick one marketplace per template; the Apps Script has a **Marketplace** dropdown and the
+n8n workflow explains the API.market and Direct edits in its sticky note.
 
 ## Get an API key (free tier)
 
@@ -27,10 +28,11 @@ API.market and Direct edits in its sticky note.
 | ATS Job Signals | [ATS Job Signals & Hiring Feed API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/ats-job-signals-hiring-feed-api) · free 100 req/month | [smart-data-api store](https://api.market/store/smart-data-api) · product slug `ats-job-signals-api` (listing in review — the product page opens once approved) | `x-rapidapi-key` / `x-api-market-key` |
 | US Market, SEC & Macro Feed | [US Market, SEC & Macro Feed API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/us-market-sec-macro-feed-api) · free 100 req/month | [US Market, SEC & Macro Feed API](https://api.market/store/smart-data-api/smart-data-api) · **Live** · listing slug `smart-data-api` | `x-rapidapi-key` / `x-api-market-key` |
 | B2B Domain Enrichment & Tech-Stack Spy | [B2B Domain Enrichment & Tech-Stack Spy API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/b2b-domain-enrichment-tech-stack-spy-api1) · **Public** · free 100 req/month | [smart-data-api store](https://api.market/store/smart-data-api) · product slug `b2b-domain-enrich-api` (listing in review — the product page opens once approved) | `x-rapidapi-key` / `x-api-market-key` / none (`Direct` hub) |
+| SaaS Pricing & Changelog Monitor | [SaaS Pricing & Changelog Monitor API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/saas-pricing-changelog-monitor-api) · free 100 req/month | [smart-data-api store](https://api.market/store/smart-data-api) · product slug `saas-monitor-api` (listing in review — the product page opens once approved) | `x-rapidapi-key` / `x-api-market-key` / none (`Direct` hub) |
 
 Once you have a key: paste it into the sheet's **Settings!B2** (or menu → 🔑 Save API key
-privately…) and pick `RapidAPI` / `API.market` in **Settings!B3** (the domain-enrich template also
-has `Direct` — the public hub needs no key). In n8n, create a **Header Auth** credential with the
+privately…) and pick `RapidAPI` / `API.market` in **Settings!B3** (the domain-enrich and saas-monitor
+templates also have `Direct` — the public hub needs no key). In n8n, create a **Header Auth** credential with the
 header name above.
 
 ## Free samples (no key, 0 calls)
@@ -41,6 +43,7 @@ Fixed sample endpoints — perfect for checking the output shape before subscrib
 curl -s 'https://hub.celldc.top/apps/smart-data-api/v1/shopify-spy/sample'   # Shopify Store Spy — www.tentree.com, 5 products
 curl -s 'https://hub.celldc.top/apps/smart-data-api/v1/ats-jobs/sample'     # ATS Job Signals — greenhouse:stripe, 5 jobs
 curl -s 'https://hub.celldc.top/apps/smart-data-api/v1/domain-enrich/sample' # B2B Domain Enrichment — linear.app
+curl -s 'https://hub.celldc.top/apps/smart-data-api/v1/saas-monitor/sample'  # SaaS Pricing & Changelog Monitor — linear.app
 ```
 
 The SEC & Macro Feed has no fixed sample route — use a light live call to the public hub (the same
@@ -59,8 +62,8 @@ Captured real rows (offline, for the schema): [`samples/`](../samples).
 - Root README: [apify-quant-mcp-examples](../README.md) — Python examples, n8n workflows, MCP
   setup and the full API / Actor list.
 - x402 pay-per-call aliases (USDC on Base): `/x402/shopify-spy` ($0.01), `/x402/ats-jobs` ($0.01),
-  `/x402/domain-enrich` ($0.01), `/x402/sec-13f` ($0.01), `/x402/sec-form4` ($0.005),
-  `/x402/macro-calendar` ($0.003) — discovery at
+  `/x402/domain-enrich` ($0.01), `/x402/saas-monitor` ($0.01), `/x402/sec-13f` ($0.01),
+  `/x402/sec-form4` ($0.005), `/x402/macro-calendar` ($0.003) — discovery at
   `https://hub.celldc.top/apps/smart-data-api/.well-known/x402`.
 
 Nothing in these folders stores a secret: keys live in your own Google Sheet / Apps Script
