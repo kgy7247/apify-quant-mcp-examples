@@ -1,0 +1,604 @@
+{
+  "name": "ATS Job Signals → Google Sheets + Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## ATS Job Signals → Google Sheets + Slack (setup)\n\n1. **API key** — create a *Header Auth* credential named `RapidAPI key`:\n   - Name: `x-rapidapi-key`\n   - Value: your key from rapidapi.com/김건엽/api/ats-job-signals-hiring-feed-api\n   - Pick it in the **ATS Job Signals** HTTP Request node.\n   - API.market instead? URL → `https://prod.api.market/api/v1/smart-data-api/ats-job-signals-api/v1/ats-jobs`, credential header name → `x-api-market-key`, and delete the `x-rapidapi-host` header in the HTTP Request node.\n\n2. **Companies** — open **Config** and edit `companies`: comma-separated boards, e.g. `greenhouse:stripe,lever:outreach,ashby:ramp` (up to 10 per call). Bare slugs like `stripe` are auto-detected Greenhouse → Lever → Ashby.\n\n3. **Google Sheets** — pick your spreadsheet in **Save to Google Sheets** (create a tab named `Companies` with the header row from README) and choose your Google Sheets credential. The node is *Append or Update* matched on **Company board**, so daily runs refresh the same rows.\n\n4. **Slack** — pick your channel + credential in **Post digest to Slack**. Not using Slack? Right-click that node → *Deactivate* — the sheet is written before it.\n\n5. Press **Execute workflow** once, check the Companies sheet and Slack message, then switch the workflow to **Active**. The schedule defaults to daily 08:00 UTC — edit the Schedule Trigger to change it.\n\nData: official public Greenhouse / Lever / Ashby job-board JSON only. Recruiter emails are PII-filtered by the API; phone numbers and personal emails are removed.",
+        "height": 560,
+        "width": 520,
+        "color": 5
+      },
+      "id": "a75e0001-0001-4a10-9a10-000000000000",
+      "name": "Sticky Note — Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -840,
+        -440
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * *"
+            }
+          ]
+        }
+      },
+      "id": "a75e0001-0001-4a10-9a10-000000000001",
+      "name": "Every day 08:00 UTC",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -580,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a75e0001-0001-4a10-9a10-000000000100",
+              "name": "companies",
+              "value": "greenhouse:stripe,lever:outreach,ashby:ramp",
+              "type": "string"
+            },
+            {
+              "id": "a75e0001-0001-4a10-9a10-000000000101",
+              "name": "ats",
+              "value": "auto",
+              "type": "string"
+            },
+            {
+              "id": "a75e0001-0001-4a10-9a10-000000000102",
+              "name": "keyword",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "a75e0001-0001-4a10-9a10-000000000103",
+              "name": "departments",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "a75e0001-0001-4a10-9a10-000000000104",
+              "name": "remoteOnly",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "a75e0001-0001-4a10-9a10-000000000105",
+              "name": "postedWithinDays",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "a75e0001-0001-4a10-9a10-000000000106",
+              "name": "maxJobsPerCompany",
+              "value": 25,
+              "type": "number"
+            },
+            {
+              "id": "a75e0001-0001-4a10-9a10-000000000107",
+              "name": "includeSnippet",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "a75e0001-0001-4a10-9a10-000000000108",
+              "name": "sortBy",
+              "value": "newest",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a75e0001-0001-4a10-9a10-000000000002",
+      "name": "Config (edit companies here)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -360,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://ats-job-signals-hiring-feed-api.p.rapidapi.com/v1/ats-jobs",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "companies",
+              "value": "={{ $json.companies }}"
+            },
+            {
+              "name": "ats",
+              "value": "={{ $json.ats }}"
+            },
+            {
+              "name": "keyword",
+              "value": "={{ $json.keyword }}"
+            },
+            {
+              "name": "departments",
+              "value": "={{ $json.departments }}"
+            },
+            {
+              "name": "remoteOnly",
+              "value": "={{ $json.remoteOnly }}"
+            },
+            {
+              "name": "postedWithinDays",
+              "value": "={{ $json.postedWithinDays }}"
+            },
+            {
+              "name": "maxJobsPerCompany",
+              "value": "={{ $json.maxJobsPerCompany }}"
+            },
+            {
+              "name": "includeSnippet",
+              "value": "={{ $json.includeSnippet }}"
+            },
+            {
+              "name": "sortBy",
+              "value": "={{ $json.sortBy }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-rapidapi-host",
+              "value": "ats-job-signals-hiring-feed-api.p.rapidapi.com"
+            }
+          ]
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 120000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "a75e0001-0001-4a10-9a10-000000000003",
+      "name": "ATS Job Signals",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -140,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "RapidAPI key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// One API response -> one item per company board, shaped for the Companies sheet columns.\nconst response = $input.first().json;\n\nconst SIGNAL_LABELS = {\n  highVelocity: 'high velocity',\n  recentRolesAvailable: 'recent roles (7d)',\n  remoteFriendly: 'remote-friendly',\n  multipleDepartments: 'multi-department',\n};\nconst WORKPLACE_ORDER = ['remote', 'hybrid', 'onsite', 'unknown'];\n\nconst now = new Date().toISOString();\n\nif (!response || response.ok !== true) {\n  const message =\n    (response && response.error && response.error.message) ||\n    (response && response.message) ||\n    'API request failed — check the API key credential and your companies list.';\n  return [{ json: { board: '(request failed)', ok: false, status: 'Error', notes: message, checkedAt: now } }];\n}\n\nconst results = Array.isArray(response.results) ? response.results : (response.companySummary ? [response] : []);\nconst complete = response.complete !== false;\nconst topWarnings = Array.isArray(response.warnings) ? response.warnings : [];\n\nreturn results.map((r) => {\n  const s = r.companySummary || {};\n  const signals = s.signals || {};\n  const w = s.workplaceBreakdown || {};\n  const dept = s.departmentBreakdown || {};\n\n  const activeSignals = Object.keys(signals).filter((k) => signals[k]).map((k) => SIGNAL_LABELS[k] || k);\n  const workplaceMix = WORKPLACE_ORDER.filter((k) => w[k] !== undefined && w[k] !== null).map((k) => k + ' ' + w[k]).join(' · ');\n  const deptEntries = Object.keys(dept)\n    .map((name) => ({ name, count: dept[name] }))\n    .filter((e) => e.count > 0)\n    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));\n  const deptShown = deptEntries.slice(0, 8).map((e) => e.name + ' ' + e.count);\n  if (deptEntries.length > 8) deptShown.push('+' + (deptEntries.length - 8) + ' more');\n\n  const board = r.ats ? r.ats + ':' + (r.slug || r.company) : (r.slug || r.company || '');\n  const emails = Array.isArray(s.recruitingEmails) ? s.recruitingEmails : [];\n\n  const notes = [];\n  if (r.ok !== true) {\n    const err = r.error || {};\n    let msg = err.message || 'The board could not be analyzed.';\n    if (Array.isArray(err.attempts) && err.attempts.length) {\n      msg += ' (tried: ' + err.attempts.map((a) => a.ats || '?').join(' → ') + ')';\n    }\n    notes.push(msg);\n  }\n  if (!complete) notes.push('Partial response (complete=false): some boards failed or the time budget was reached.');\n  (Array.isArray(r.warnings) ? r.warnings : []).concat(topWarnings).forEach((x) => notes.push(x));\n\n  return {\n    json: {\n      board,\n      ok: r.ok === true,\n      status: r.ok === true ? (complete ? 'OK' : 'OK (partial)') : 'Error: ' + ((r.error && r.error.code) || 'failed'),\n      companyName: s.companyName || r.companyName || '',\n      ats: s.ats || r.ats || '',\n      totalOpenings: s.totalOpenings != null ? s.totalOpenings : '',\n      matchedOpenings: s.matchedOpenings != null ? s.matchedOpenings : '',\n      recent7dCount: s.recent7dCount != null ? s.recent7dCount : '',\n      recent30dCount: s.recent30dCount != null ? s.recent30dCount : '',\n      recent7dSharePct: s.recent7dSharePct != null ? s.recent7dSharePct : '',\n      postingRate7dPerDay: s.postingRate7dPerDay != null ? s.postingRate7dPerDay : '',\n      postingRatePrior23dPerDay: s.postingRatePrior23dPerDay != null ? s.postingRatePrior23dPerDay : '',\n      remoteCount: s.remoteCount != null ? s.remoteCount : '',\n      remoteSharePct: s.remoteSharePct != null ? s.remoteSharePct : '',\n      topDepartment: s.topDepartment ? s.topDepartment + (s.topDepartmentCount ? ' (' + s.topDepartmentCount + ')' : '') : '',\n      workplaceMix,\n      departmentBreakdown: deptShown.join(', '),\n      hiringVelocity: s.hiringVelocitySignal || '',\n      signals: activeSignals.join(', '),\n      recruitingEmails: emails.join(', '),\n      boardUrl: r.boardUrl || s.boardUrl || '',\n      notes: notes.join(' '),\n      checkedAt: now,\n    },\n  };\n});\n"
+      },
+      "id": "a75e0001-0001-4a10-9a10-000000000004",
+      "name": "Clean fields",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        120,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Companies",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Company board": "={{ $json.board }}",
+            "Status": "={{ $json.status }}",
+            "Company name": "={{ $json.companyName }}",
+            "ATS": "={{ $json.ats }}",
+            "Total openings": "={{ $json.totalOpenings }}",
+            "Matched openings": "={{ $json.matchedOpenings }}",
+            "New (7d)": "={{ $json.recent7dCount }}",
+            "New (30d)": "={{ $json.recent30dCount }}",
+            "7d share %": "={{ $json.recent7dSharePct }}",
+            "Posting rate (7d/day)": "={{ $json.postingRate7dPerDay }}",
+            "Prior 23d/day": "={{ $json.postingRatePrior23dPerDay }}",
+            "Remote openings": "={{ $json.remoteCount }}",
+            "Remote %": "={{ $json.remoteSharePct }}",
+            "Top department": "={{ $json.topDepartment }}",
+            "Workplace mix": "={{ $json.workplaceMix }}",
+            "Department breakdown": "={{ $json.departmentBreakdown }}",
+            "Hiring velocity": "={{ $json.hiringVelocity }}",
+            "Signals": "={{ $json.signals }}",
+            "Recruiting emails": "={{ $json.recruitingEmails }}",
+            "Board URL": "={{ $json.boardUrl }}",
+            "Error / notes": "={{ $json.notes }}",
+            "Last checked": "={{ $json.checkedAt }}"
+          },
+          "matchingColumns": [
+            "Company board"
+          ],
+          "schema": [
+            {
+              "id": "Company board",
+              "displayName": "Company board",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Company name",
+              "displayName": "Company name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "ATS",
+              "displayName": "ATS",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Total openings",
+              "displayName": "Total openings",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Matched openings",
+              "displayName": "Matched openings",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "New (7d)",
+              "displayName": "New (7d)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "New (30d)",
+              "displayName": "New (30d)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "7d share %",
+              "displayName": "7d share %",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Posting rate (7d/day)",
+              "displayName": "Posting rate (7d/day)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Prior 23d/day",
+              "displayName": "Prior 23d/day",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Remote openings",
+              "displayName": "Remote openings",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Remote %",
+              "displayName": "Remote %",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Top department",
+              "displayName": "Top department",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Workplace mix",
+              "displayName": "Workplace mix",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Department breakdown",
+              "displayName": "Department breakdown",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Hiring velocity",
+              "displayName": "Hiring velocity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Signals",
+              "displayName": "Signals",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Recruiting emails",
+              "displayName": "Recruiting emails",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Board URL",
+              "displayName": "Board URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Error / notes",
+              "displayName": "Error / notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Last checked",
+              "displayName": "Last checked",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "a75e0001-0001-4a10-9a10-000000000005",
+      "name": "Save to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        380,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// One Slack digest built from the cleaned per-company items.\nconst rows = $('Clean fields').all().map((i) => i.json);\nconst ok = rows.filter((r) => r.ok);\nconst failed = rows.filter((r) => !r.ok);\nconst fmt = (n) => (n === '' || n == null ? '?' : Number(n).toLocaleString('en-US'));\n\nconst lines = ok.map((r) => {\n  const speed = r.recent7dCount !== '' ? `+${fmt(r.recent7dCount)} in 7d (${r.recent7dSharePct}% of openings) · ${r.postingRate7dPerDay}/day vs ${r.postingRatePrior23dPerDay} prior` : 'no hiring data';\n  const remote = r.remoteSharePct !== '' ? ` · remote ${r.remoteSharePct}%` : '';\n  const dept = r.topDepartment ? ` · top ${r.topDepartment}` : '';\n  const signal = r.hiringVelocity ? ` · ${r.hiringVelocity.toUpperCase()}` : '';\n  return `*${r.companyName || r.board}* (${r.board}) — ${fmt(r.totalOpenings)} openings · ${speed}${remote}${dept}${signal}`;\n});\nconst problems = failed.map((r) => `⚠️ ${r.board}: ${r.notes || r.status}`);\n\nreturn [{\n  json: {\n    count: ok.length,\n    failed: failed.length,\n    digest: lines.concat(problems).join('\\n') || 'No boards were returned.',\n  },\n}];\n"
+      },
+      "id": "a75e0001-0001-4a10-9a10-000000000006",
+      "name": "Build Slack digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        640,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0000000000",
+          "mode": "list",
+          "cachedResultName": "#hiring-signals"
+        },
+        "text": "=📊 *ATS Job Signals digest* — {{ $json.count }} board(s) OK{{ $json.failed ? ', ' + $json.failed + ' failed' : '' }}\n{{ $json.digest }}",
+        "otherOptions": {}
+      },
+      "id": "a75e0001-0001-4a10-9a10-000000000007",
+      "name": "Post digest to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        900,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Every day 08:00 UTC": {
+      "main": [
+        [
+          {
+            "node": "Config (edit companies here)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config (edit companies here)": {
+      "main": [
+        [
+          {
+            "node": "ATS Job Signals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ATS Job Signals": {
+      "main": [
+        [
+          {
+            "node": "Clean fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean fields": {
+      "main": [
+        [
+          {
+            "node": "Save to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Build Slack digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Slack digest": {
+      "main": [
+        [
+          {
+            "node": "Post digest to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false
+}

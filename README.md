@@ -16,13 +16,18 @@ strategy loop, n8n, Claude Desktop, Cursor, or any other MCP client.
   `hyperliquid-whale-funding-scanner`, `dexscreener-momentum-rug-scanner`,
   `crypto-liquidation-cluster-scanner` — the market-data Actors are also on **RapidAPI** and
   pay-per-call **x402** (below; `naver-place-scraper` is live as the Naver Place RapidAPI product).
-- **RapidAPI, 4 products, Public/Live:** [Crypto Market & Whale Intelligence API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/crypto-market-whale-intelligence-api) ·
+- **RapidAPI, 6 products, Public/Live:** [Crypto Market & Whale Intelligence API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/crypto-market-whale-intelligence-api) ·
   [US Market, SEC & Macro Feed API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/us-market-sec-macro-feed-api) ·
   [Developer & Package Security API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/developer-package-security-api) ·
-  [Naver Place Korea Local Data API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/naver-place-korea-local-data-api)
+  [Naver Place Korea Local Data API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/naver-place-korea-local-data-api) ·
+  [ATS Job Signals & Hiring Feed API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/ats-job-signals-hiring-feed-api) ·
+  [Shopify Store Spy & E-commerce Intelligence API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/shopify-store-spy-e-commerce-intelligence-api)
   — free tier 100 requests/month.
-- **AgentCent x402, 9 paid endpoints:** `https://hub.celldc.top/apps/x402-router` (catalog of
-  41 verified services; our 9 endpoints registered as `verified`, 100/100) and the MCP server
+- **API.market:** [US Market, SEC & Macro Feed API](https://api.market/store/smart-data-api/smart-data-api)
+  is **Live** (approved 2026-12-21) on the `smart-data-api` store; the other Smart Data API
+  products are on the same store (`api.market/store/smart-data-api`).
+- **AgentCent x402, 11 paid endpoints:** `https://hub.celldc.top/apps/x402-router` (catalog of
+  50+ verified services; our 11 endpoints registered as `verified`, 100/100) and the MCP server
   `x402-router-mcp@0.1.4` (`npx -y x402-router-mcp`).
 - **Apify Store, not listed yet (6–12):** built and runnable by name, but the Apify free plan
   allows 5 public listings per 30 days, so 6–12 stay private for now. The same logic is live today
@@ -32,13 +37,26 @@ strategy loop, n8n, Claude Desktop, Cursor, or any other MCP client.
   that run an Actor, print a table and save **JSON + CSV**.
 - `n8n/` — six importable n8n workflows (whale alerts, insider cluster-buy alerts,
   prediction-market arbitrage, macro pause windows, Congress cluster buys, GitHub breakouts).
-- `nocode-templates/shopify-spy/` — **no-code templates for non-developers**: a Google Sheets
-  Apps Script and an importable n8n workflow that turn a list of Shopify domains into a store
-  research sheet (catalog size, new products in 30 days, price range, discounts, sold-out %,
-  installed apps & pixels, PII-filtered business emails) via the
-  [Shopify Store Spy & E-commerce Intelligence API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/shopify-store-spy-e-commerce-intelligence-api)
-  (`/v1/shopify-spy`; also on [API.market](https://api.market/store/smart-data-api), slug
-  `shopify-store-spy-api`). Free sample needs no key.
+- `nocode-templates/` — **no-code templates for non-developers** (Google Sheets Apps Script +
+  importable n8n workflow + guide each; every one has a **free sample with no API key** —
+  see [`nocode-templates/README.md`](nocode-templates/README.md)):
+  - `shopify-spy/` — type Shopify domains → catalog size, new products in 30 days, price range,
+    discounts, sold-out %, installed apps & pixels, PII-filtered business emails via the
+    [Shopify Store Spy & E-commerce Intelligence API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/shopify-store-spy-e-commerce-intelligence-api)
+    (`/v1/shopify-spy`; [API.market](https://api.market/store/smart-data-api) slug
+    `shopify-store-spy-api`). Free sample:
+    `https://hub.celldc.top/apps/smart-data-api/v1/shopify-spy/sample`
+  - `ats-job-signals/` — type Greenhouse / Lever / Ashby company boards → openings, new roles in
+    7 / 30 days, posting rate, remote %, top department and a `surge` / `active` / `steady` hiring
+    signal via the [ATS Job Signals & Hiring Feed API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/ats-job-signals-hiring-feed-api)
+    (`/v1/ats-jobs`; [API.market](https://api.market/store/smart-data-api) slug
+    `ats-job-signals-api` — listing in review). Free sample:
+    `https://hub.celldc.top/apps/smart-data-api/v1/ats-jobs/sample`
+  - `sec-macro-feed/` — SEC Form 4 insider trades, 13F institutional flows and the macro calendar
+    guard on three tabs via the [US Market, SEC & Macro Feed API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/us-market-sec-macro-feed-api)
+    (`/v1/sec-form4`, `/v1/sec-13f`, `/v1/macro-calendar`; [API.market](https://api.market/store/smart-data-api/smart-data-api)
+    — Live). Free preview: `https://hub.celldc.top/apps/smart-data-api/v1/sec-13f?maxResults=10&sortBy=conviction`
+    and the light `/v1/sec-form4` / `/v1/macro-calendar` calls in the template README.
 - `samples/` — **real rows** captured from live runs, so you can see the schema before spending
   a cent.
 
@@ -79,7 +97,7 @@ nothing costs only the start event, and symbols an exchange cannot serve are not
 The same data is served from a phone node (`https://hub.celldc.top/apps/smart-data-api`) through two
 paid channels that are live today:
 
-**1. RapidAPI — 4 products, Public/Live** (free tier **100 requests/month**; paid plans
+**1. RapidAPI — 6 products, Public/Live** (free tier **100 requests/month**; paid plans
 $9.99 / 2,500 · $29.99 / 15,000 · $79.99 / 100,000 — hard monthly caps)
 
 | Product (RapidAPI hub) | Gateway host | Endpoints | From |
@@ -88,6 +106,8 @@ $9.99 / 2,500 · $29.99 / 15,000 · $79.99 / 100,000 — hard monthly caps)
 | [US Market, SEC & Macro Feed API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/us-market-sec-macro-feed-api) | `us-market-sec-macro-feed-api.p.rapidapi.com` | `/v1/sec-13f` · `/v1/sec-form4` · `/v1/macro-calendar` · `/v1/congress-trades` | Actors 11, 6, 8, 9 |
 | [Developer & Package Security API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/developer-package-security-api) | `developer-package-security-api.p.rapidapi.com` | `/v1/package-verdict` · `/v1/github-velocity` | Actors 12, 10 |
 | [Naver Place Korea Local Data API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/naver-place-korea-local-data-api) | `naver-place-korea-local-data-api.p.rapidapi.com` | `/v1/naver-place` | Actor 2 |
+| [ATS Job Signals & Hiring Feed API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/ats-job-signals-hiring-feed-api) | `ats-job-signals-hiring-feed-api.p.rapidapi.com` | `/v1/ats-jobs` · `/v1/ats-jobs/sample` | Smart Data API (new) |
+| [Shopify Store Spy & E-commerce Intelligence API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/shopify-store-spy-e-commerce-intelligence-api) | `shopify-store-spy-e-commerce-intelligence-api.p.rapidapi.com` | `/v1/shopify-spy` · `/v1/shopify-spy/sample` | Smart Data API (new) |
 
 Every endpoint accepts the same options as a JSON `POST` body or comma-separated `GET` query
 parameters:
@@ -107,7 +127,7 @@ partial result cut at the 24-second budget, shown with `warnings`.
 **2. AgentCent x402 — pay-per-call USDC on Base**
 
 - Router / catalog: **[hub.celldc.top/apps/x402-router](https://hub.celldc.top/apps/x402-router)** —
-  41 verified services across 7 categories; our 9 endpoints are registered as `verified` (100/100).
+  50+ verified services across 7 categories; our 11 endpoints are registered as `verified` (100/100).
 - Discovery document (free): `https://hub.celldc.top/apps/smart-data-api/.well-known/x402`
 - Each endpoint answers an unpaid request with **HTTP 402** and a base64 `PAYMENT-REQUIRED` header
   carrying the x402 v2 terms (`exact`, `eip155:8453`, USDC, amount, `payTo`). Send the signed
@@ -124,6 +144,8 @@ partial result cut at the 24-second budget, shown with `warnings`.
 | `/x402/congress-trades` | $0.005 | `/v1/congress-trades` (Actor 9) |
 | `/x402/package-verdict?packages=…` | $0.005 | `/v1/package-verdict` (Actor 12) |
 | `/x402/github-velocity` | $0.003 | `/v1/github-velocity` (Actor 10) |
+| `/x402/shopify-spy` | $0.01 | `/v1/shopify-spy` (up to 5 stores per call) |
+| `/x402/ats-jobs` | $0.01 | `/v1/ats-jobs` (up to 10 boards per call) |
 
 - **MCP:** `x402-router-mcp@0.1.4` — `npx -y x402-router-mcp`
   ([npm](https://www.npmjs.com/package/x402-router-mcp) · [GitHub](https://github.com/kgy7247/x402-router-mcp) ·
@@ -473,6 +495,24 @@ a plain JSON array.
 
 ---
 
+## No-code templates (Google Sheets + n8n)
+
+Three copy-paste templates for non-developers, marketers and investors live in
+[`nocode-templates/`](nocode-templates/README.md). Each has a Google Sheets Apps Script (menu
+button), an importable n8n workflow, a step-by-step README, and a **free sample with no API key**.
+They call the same Smart Data API endpoints sold on **RapidAPI** and **API.market** (free plans:
+100 calls/month).
+
+| Template | What you get | Free sample (no key) | RapidAPI | API.market |
+| --- | --- | --- | --- | --- |
+| 🛍️ [Shopify Store Spy](nocode-templates/shopify-spy/README.md) | Domains → product counts, new (30d), price range, discount %, sold-out %, tech stack & pixels, PII-filtered business emails | [`/v1/shopify-spy/sample`](https://hub.celldc.top/apps/smart-data-api/v1/shopify-spy/sample) | [Shopify Store Spy & E-commerce Intelligence API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/shopify-store-spy-e-commerce-intelligence-api) | [store](https://api.market/store/smart-data-api) · slug `shopify-store-spy-api` |
+| 📊 [ATS Job Signals](nocode-templates/ats-job-signals/README.md) | Company boards (Greenhouse / Lever / Ashby) → openings, new (7d / 30d), postings per day, remote %, top department, hiring velocity `surge` / `active` / `steady` | [`/v1/ats-jobs/sample`](https://hub.celldc.top/apps/smart-data-api/v1/ats-jobs/sample) | [ATS Job Signals & Hiring Feed API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/ats-job-signals-hiring-feed-api) | [store](https://api.market/store/smart-data-api) · slug `ats-job-signals-api` (in review) |
+| 📈 [US Market, SEC & Macro Feed](nocode-templates/sec-macro-feed/README.md) | Three tabs: Form 4 insider trades & clusters, 13F institutional flows with conviction scores, macro calendar + trading-pause guard | [`/v1/sec-13f`](https://hub.celldc.top/apps/smart-data-api/v1/sec-13f?maxResults=10&sortBy=conviction) · light [`/v1/sec-form4`](https://hub.celldc.top/apps/smart-data-api/v1/sec-form4?maxFilings=60&minTransactionUsd=50000&transactionCodes=P,S) · [`/v1/macro-calendar`](https://hub.celldc.top/apps/smart-data-api/v1/macro-calendar?currencies=USD,EUR&windowDays=2&pastDays=1&maxEvents=10) | [US Market, SEC & Macro Feed API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/us-market-sec-macro-feed-api) | [store](https://api.market/store/smart-data-api/smart-data-api) · **Live** |
+
+Template index, key headers and the full free-sample list: [`nocode-templates/README.md`](nocode-templates/README.md).
+
+---
+
 ## samples/
 
 Real rows, captured from live runs on **2026-12-17 – 18** (KST). Nothing here is synthetic: the
@@ -573,10 +613,19 @@ n8n/
   congress_bipartisan_cluster_alert.json
   github_trending_breakout_alert.json
 nocode-templates/
+  README.md
   shopify-spy/
     README.md
     google-sheets-apps-script.gs
     n8n-shopify-spy-workflow.json
+  ats-job-signals/
+    README.md
+    google-sheets-apps-script.gs
+    n8n-ats-signals-workflow.json
+  sec-macro-feed/
+    README.md
+    google-sheets-apps-script.gs
+    n8n-sec-macro-workflow.json
 samples/
   01_crypto_futures_squeeze.json
   03_hyperliquid_whales_funding.json

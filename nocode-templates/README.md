@@ -1,0 +1,60 @@
+# No-code templates — Google Sheets + n8n
+
+Copy-paste templates for non-developers, marketers and investors. Each one pairs a **Google Sheets
+Apps Script** (paste it in `Extensions → Apps Script`, press a menu button) with an importable
+**n8n workflow** and a step-by-step README. No code, no browser, no server — and every template has
+a **free sample mode with no API key**.
+
+| Template | What it does | Files | Free sample (no key) |
+| --- | --- | --- | --- |
+| 🛍️ **[Shopify Store Spy](shopify-spy/README.md)** | Type Shopify domains → product counts, new products in 30 days, price range, discounts, sold-out %, installed apps & pixels, PII-filtered business emails | [Apps Script](shopify-spy/google-sheets-apps-script.gs) · [n8n](shopify-spy/n8n-shopify-spy-workflow.json) · [README](shopify-spy/README.md) | [`/v1/shopify-spy/sample`](https://hub.celldc.top/apps/smart-data-api/v1/shopify-spy/sample) (fixed store `www.tentree.com`, 5 products) |
+| 📊 **[ATS Job Signals](ats-job-signals/README.md)** | Type company job boards (Greenhouse / Lever / Ashby) → openings, new roles in 7 / 30 days, postings per day, remote %, top department, hiring velocity `surge` / `active` / `steady` | [Apps Script](ats-job-signals/google-sheets-apps-script.gs) · [n8n](ats-job-signals/n8n-ats-signals-workflow.json) · [README](ats-job-signals/README.md) | [`/v1/ats-jobs/sample`](https://hub.celldc.top/apps/smart-data-api/v1/ats-jobs/sample) (fixed company `greenhouse:stripe`, 5 jobs) |
+| 📈 **[US Market, SEC & Macro Feed](sec-macro-feed/README.md)** | Three tabs refreshed in one click: SEC Form 4 insider trades & cluster buys, 13F institutional flows with conviction scores, macro calendar with the trading-pause guard | [Apps Script](sec-macro-feed/google-sheets-apps-script.gs) · [n8n](sec-macro-feed/n8n-sec-macro-workflow.json) · [README](sec-macro-feed/README.md) | [`/v1/sec-form4`](https://hub.celldc.top/apps/smart-data-api/v1/sec-form4?maxFilings=60&minTransactionUsd=50000&transactionCodes=P,S) · [`/v1/sec-13f`](https://hub.celldc.top/apps/smart-data-api/v1/sec-13f?maxResults=10&sortBy=conviction) · [`/v1/macro-calendar`](https://hub.celldc.top/apps/smart-data-api/v1/macro-calendar?currencies=USD,EUR&windowDays=2&pastDays=1&maxEvents=10) (light live preview via the public hub) |
+
+All three APIs are served from the same API hub — `https://hub.celldc.top/apps/smart-data-api`
+(OpenAPI: `/openapi.json`) — and sold on **RapidAPI** and **API.market** (free plans give you 100
+calls/month). Pick one marketplace per template; the Apps Script has a **Marketplace** dropdown and
+the n8n workflow explains the three API.market edits in its sticky note.
+
+## Get an API key (free tier)
+
+| Template / API | RapidAPI (Public / Live) | API.market | Key header |
+| --- | --- | --- | --- |
+| Shopify Store Spy | [Shopify Store Spy & E-commerce Intelligence API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/shopify-store-spy-e-commerce-intelligence-api) · free 100 req/month | [smart-data-api store](https://api.market/store/smart-data-api) · product slug `shopify-store-spy-api` | `x-rapidapi-key` / `x-api-market-key` |
+| ATS Job Signals | [ATS Job Signals & Hiring Feed API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/ats-job-signals-hiring-feed-api) · free 100 req/month | [smart-data-api store](https://api.market/store/smart-data-api) · product slug `ats-job-signals-api` (listing in review — the product page opens once approved) | `x-rapidapi-key` / `x-api-market-key` |
+| US Market, SEC & Macro Feed | [US Market, SEC & Macro Feed API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/us-market-sec-macro-feed-api) · free 100 req/month | [US Market, SEC & Macro Feed API](https://api.market/store/smart-data-api/smart-data-api) · **Live** · listing slug `smart-data-api` | `x-rapidapi-key` / `x-api-market-key` |
+
+Once you have a key: paste it into the sheet's **Settings!B2** (or menu → 🔑 Save API key
+privately…) and pick `RapidAPI` / `API.market` in **Settings!B3**. In n8n, create a **Header Auth**
+credential with the header name above.
+
+## Free samples (no key, 0 calls)
+
+Fixed sample endpoints — perfect for checking the output shape before subscribing:
+
+```bash
+curl -s 'https://hub.celldc.top/apps/smart-data-api/v1/shopify-spy/sample'   # Shopify Store Spy — www.tentree.com, 5 products
+curl -s 'https://hub.celldc.top/apps/smart-data-api/v1/ats-jobs/sample'     # ATS Job Signals — greenhouse:stripe, 5 jobs
+```
+
+The SEC & Macro Feed has no fixed sample route — use a light live call to the public hub (the same
+calls the Apps Script's 🧪 Free sample test makes):
+
+```bash
+curl -s 'https://hub.celldc.top/apps/smart-data-api/v1/sec-form4?maxFilings=60&minTransactionUsd=50000&transactionCodes=P,S'
+curl -s 'https://hub.celldc.top/apps/smart-data-api/v1/sec-13f?maxResults=10&sortBy=conviction'
+curl -s 'https://hub.celldc.top/apps/smart-data-api/v1/macro-calendar?currencies=USD,EUR&windowDays=2&pastDays=1&maxEvents=10'
+```
+
+Captured real rows (offline, for the schema): [`samples/`](../samples).
+
+## More
+
+- Root README: [apify-quant-mcp-examples](../README.md) — Python examples, n8n workflows, MCP
+  setup and the full API / Actor list.
+- x402 pay-per-call aliases (USDC on Base): `/x402/shopify-spy` ($0.01), `/x402/ats-jobs` ($0.01),
+  `/x402/sec-13f` ($0.01), `/x402/sec-form4` ($0.005), `/x402/macro-calendar` ($0.003) —
+  discovery at `https://hub.celldc.top/apps/smart-data-api/.well-known/x402`.
+
+Nothing in these folders stores a secret: keys live in your own Google Sheet / Apps Script
+Properties or in an n8n credential.

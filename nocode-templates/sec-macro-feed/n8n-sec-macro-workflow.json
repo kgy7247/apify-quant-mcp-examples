@@ -1,0 +1,1384 @@
+{
+  "name": "US Market, SEC & Macro Feed → Google Sheets + Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## US Market, SEC & Macro Feed → Google Sheets + Slack (setup)\n\n1. **API key** — create a *Header Auth* credential named `RapidAPI key`:\n   - Name: `x-rapidapi-key`\n   - Value: your key from rapidapi.com/김건엽/api/us-market-sec-macro-feed-api\n   - Pick it in the **SEC Form 4**, **SEC 13F** and **Macro calendar** HTTP Request nodes.\n   - API.market instead (the product is live there)? Change every HTTP node URL to start with `https://prod.api.market/api/v1/smart-data-api/smart-data-api`, set the credential header name to `x-api-market-key`, and delete the `x-rapidapi-host` header parameter from all three HTTP nodes.\n\n2. **Settings** — open **Config (edit settings here)** and edit the IDs. `form4MaxFilings`, `f13MaxResults`, `macroWindowDays`, `macroCurrencies`, `macroImpacts` etc. are all in that node.\n\n3. **Google Sheets** — create three tabs in one spreadsheet with the header rows from README: `Insider Trades`, `13F Flows`, `Macro Calendar`. Open each **Save … to Google Sheets** node, pick the spreadsheet + your Google Sheets credential and confirm the tab name. All three are *Append or Update* matched on **Key**, so daily runs update rows instead of duplicating them.\n\n4. **Slack** — open **Post digest to Slack**, pick your channel and Slack credential. Not using Slack? Right-click that node → *Deactivate* — all three sheets are written before it.\n\n5. Press **Execute workflow** once, check the three sheets and the Slack message, then switch the workflow to **Active**. The schedule defaults to daily 12:00 UTC — edit the Schedule Trigger to change it.\n\nData: public SEC EDGAR filings (Form 4, 13F-HR), ForexFactory / Nasdaq economic calendar and the Fed FOMC calendar. Not financial advice.",
+        "height": 620,
+        "width": 540,
+        "color": 5
+      },
+      "id": "a75e0002-0002-4a10-9a10-000000000000",
+      "name": "Sticky Note — Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -940,
+        -480
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 12 * * *"
+            }
+          ]
+        }
+      },
+      "id": "a75e0002-0002-4a10-9a10-000000000001",
+      "name": "Every day 12:00 UTC",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -680,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a75e0002-0002-4a10-9a10-000000000200",
+              "name": "form4Tickers",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "a75e0002-0002-4a10-9a10-000000000201",
+              "name": "form4MinTransactionUsd",
+              "value": 100000,
+              "type": "number"
+            },
+            {
+              "id": "a75e0002-0002-4a10-9a10-000000000202",
+              "name": "form4TransactionCodes",
+              "value": "P,S",
+              "type": "string"
+            },
+            {
+              "id": "a75e0002-0002-4a10-9a10-000000000203",
+              "name": "form4Roles",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "a75e0002-0002-4a10-9a10-000000000204",
+              "name": "form4OnlyClusterBuys",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "a75e0002-0002-4a10-9a10-000000000205",
+              "name": "form4MaxFilings",
+              "value": 60,
+              "type": "number"
+            },
+            {
+              "id": "a75e0002-0002-4a10-9a10-000000000206",
+              "name": "presetFunds",
+              "value": "berkshire,bridgewater,renaissance,citadel,tiger_global,coatue,appaloosa,pershing_square,third_point,baupost",
+              "type": "string"
+            },
+            {
+              "id": "a75e0002-0002-4a10-9a10-000000000207",
+              "name": "f13Tickers",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "a75e0002-0002-4a10-9a10-000000000208",
+              "name": "f13Actions",
+              "value": "NEW,ADD,TRIM,EXIT",
+              "type": "string"
+            },
+            {
+              "id": "a75e0002-0002-4a10-9a10-000000000209",
+              "name": "f13MaxResults",
+              "value": 30,
+              "type": "number"
+            },
+            {
+              "id": "a75e0002-0002-4a10-9a10-000000000210",
+              "name": "macroCurrencies",
+              "value": "USD,EUR,JPY",
+              "type": "string"
+            },
+            {
+              "id": "a75e0002-0002-4a10-9a10-000000000211",
+              "name": "macroImpacts",
+              "value": "High,Medium",
+              "type": "string"
+            },
+            {
+              "id": "a75e0002-0002-4a10-9a10-000000000212",
+              "name": "macroWindowDays",
+              "value": 3,
+              "type": "number"
+            },
+            {
+              "id": "a75e0002-0002-4a10-9a10-000000000213",
+              "name": "macroPastDays",
+              "value": 1,
+              "type": "number"
+            },
+            {
+              "id": "a75e0002-0002-4a10-9a10-000000000214",
+              "name": "macroRiskWindowMinutes",
+              "value": 30,
+              "type": "number"
+            },
+            {
+              "id": "a75e0002-0002-4a10-9a10-000000000215",
+              "name": "macroMaxEvents",
+              "value": 50,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a75e0002-0002-4a10-9a10-000000000002",
+      "name": "Config (edit settings here)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -460,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://us-market-sec-macro-feed-api.p.rapidapi.com/v1/sec-form4",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "tickers",
+              "value": "={{ $json.form4Tickers }}"
+            },
+            {
+              "name": "minTransactionUsd",
+              "value": "={{ $json.form4MinTransactionUsd }}"
+            },
+            {
+              "name": "transactionCodes",
+              "value": "={{ $json.form4TransactionCodes }}"
+            },
+            {
+              "name": "roles",
+              "value": "={{ $json.form4Roles }}"
+            },
+            {
+              "name": "onlyClusterBuys",
+              "value": "={{ $json.form4OnlyClusterBuys }}"
+            },
+            {
+              "name": "maxFilings",
+              "value": "={{ $json.form4MaxFilings }}"
+            },
+            {
+              "name": "clusterWindowDays",
+              "value": "7"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-rapidapi-host",
+              "value": "us-market-sec-macro-feed-api.p.rapidapi.com"
+            }
+          ]
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 180000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "a75e0002-0002-4a10-9a10-000000000003",
+      "name": "SEC Form 4 (insiders)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -220,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "RapidAPI key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// One SEC Form 4 response -> one item per insider trade / cluster row for the Insider Trades sheet.\nconst response = $input.first().json;\nconst now = new Date().toISOString();\n\nfunction tradeKey(r) {\n  if (r.dedupeKey) return 'f4|' + r.dedupeKey;\n  return 'f4|' + [r.accessionNumber || '', r.insiderCik || '', r.transactionDate || '', r.securityTitle || '', r.shares != null ? r.shares : ''].join('|');\n}\nfunction clusterKey(r) {\n  return 'f4c|' + [r.ticker || '', r.latestTransactionDate || '', r.clusterBuyerCount || '', r.clusterTotalUsd != null ? r.clusterTotalUsd : '', r.clusterStartDate || ''].join('|');\n}\n\nif (!response || response.ok !== true) {\n  const message =\n    (response && response.error && response.error.message) ||\n    (response && response.message) ||\n    'API request failed — check the API key credential.';\n  return [{ json: { key: 'f4|error', recordType: 'error', notes: message, checkedAt: now } }];\n}\n\nconst rows = Array.isArray(response.rows) ? response.rows : [];\nif (!rows.length) {\n  return [{ json: { key: 'f4|no-rows', recordType: 'no rows', notes: 'No Form 4 trades matched the current filters this run.', checkedAt: now } }];\n}\n\nreturn rows.map((r) => {\n  if (r.recordType === 'insider_cluster') {\n    return { json: {\n      key: clusterKey(r),\n      recordType: 'insider_cluster',\n      ticker: r.ticker || '',\n      company: r.companyName || '',\n      insider: r.clusterBuyers || '',\n      roles: '',\n      code: r.transactionCode || 'P',\n      type: r.transactionType || 'buy',\n      txDate: r.latestTransactionDate || '',\n      filingDate: '',\n      shares: '',\n      price: '',\n      totalValueUsd: r.clusterTotalUsd != null ? r.clusterTotalUsd : '',\n      plan10b5: '',\n      clusterBuy: 'Yes',\n      clusterBuyers: r.clusterBuyerCount != null ? r.clusterBuyerCount : '',\n      signalScore: r.insiderSignalScore != null ? r.insiderSignalScore : '',\n      signalDrivers: 'Cluster buy: ' + (r.clusterBuyerCount || '?') + ' insider(s) in a ' + (r.clusterWindowDays || '?') + '-day window (since ' + (r.clusterStartDate || '?') + ')',\n      filingUrl: '',\n      notes: '',\n      checkedAt: now,\n    } };\n  }\n  const roles = Array.isArray(r.roles) ? r.roles.join(', ') : '';\n  const rolesWithTitle = roles + (r.officerTitle ? (roles ? ' — ' : '') + r.officerTitle : '');\n  const notes = [];\n  if (r.isLateFiling) notes.push('late filing (' + (r.filingDelayBusinessDays != null ? r.filingDelayBusinessDays : '?') + ' business day(s))');\n  if (r.isAmendment) notes.push('amendment');\n  if (r.isDerivative) notes.push('derivative transaction');\n  if (r.is10b51Plan === null || r.is10b51Plan === undefined) notes.push('10b5-1 plan: not disclosed');\n  return { json: {\n    key: tradeKey(r),\n    recordType: 'insider_trade',\n    ticker: r.ticker || '',\n    company: r.companyName || '',\n    insider: r.insiderName || '',\n    roles: rolesWithTitle,\n    code: r.transactionCode || '',\n    type: r.transactionType || '',\n    txDate: r.transactionDate || '',\n    filingDate: r.filingDate || '',\n    shares: r.shares != null ? r.shares : '',\n    price: r.pricePerShare != null ? r.pricePerShare : '',\n    totalValueUsd: r.totalValueUsd != null ? r.totalValueUsd : '',\n    plan10b5: r.is10b51Plan === true ? 'Yes' : (r.is10b51Plan === false ? 'No' : ''),\n    clusterBuy: r.isClusterBuy ? 'Yes' : 'No',\n    clusterBuyers: r.clusterBuyerCount != null ? r.clusterBuyerCount : '',\n    signalScore: r.insiderSignalScore != null ? r.insiderSignalScore : '',\n    signalDrivers: r.signalDrivers || '',\n    filingUrl: r.filingUrl || '',\n    notes: notes.join('; '),\n    checkedAt: now,\n  } };\n});\n"
+      },
+      "id": "a75e0002-0002-4a10-9a10-000000000004",
+      "name": "Clean Form 4 fields",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        20,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Insider Trades",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Key": "={{ $json.key }}",
+            "Record type": "={{ $json.recordType }}",
+            "Ticker": "={{ $json.ticker }}",
+            "Company": "={{ $json.company }}",
+            "Insider / buyers": "={{ $json.insider }}",
+            "Roles": "={{ $json.roles }}",
+            "Code": "={{ $json.code }}",
+            "Type": "={{ $json.type }}",
+            "Transaction date": "={{ $json.txDate }}",
+            "Filing date": "={{ $json.filingDate }}",
+            "Shares": "={{ $json.shares }}",
+            "Price / share": "={{ $json.price }}",
+            "Total value USD": "={{ $json.totalValueUsd }}",
+            "10b5-1 plan": "={{ $json.plan10b5 }}",
+            "Cluster buy": "={{ $json.clusterBuy }}",
+            "Cluster buyers": "={{ $json.clusterBuyers }}",
+            "Signal score": "={{ $json.signalScore }}",
+            "Signal drivers": "={{ $json.signalDrivers }}",
+            "Filing URL": "={{ $json.filingUrl }}",
+            "Notes": "={{ $json.notes }}",
+            "Last checked": "={{ $json.checkedAt }}"
+          },
+          "matchingColumns": [
+            "Key"
+          ],
+          "schema": [
+            {
+              "id": "Key",
+              "displayName": "Key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Record type",
+              "displayName": "Record type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Ticker",
+              "displayName": "Ticker",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Company",
+              "displayName": "Company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Insider / buyers",
+              "displayName": "Insider / buyers",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Roles",
+              "displayName": "Roles",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Code",
+              "displayName": "Code",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Type",
+              "displayName": "Type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Transaction date",
+              "displayName": "Transaction date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Filing date",
+              "displayName": "Filing date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Shares",
+              "displayName": "Shares",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Price / share",
+              "displayName": "Price / share",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Total value USD",
+              "displayName": "Total value USD",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "10b5-1 plan",
+              "displayName": "10b5-1 plan",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Cluster buy",
+              "displayName": "Cluster buy",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Cluster buyers",
+              "displayName": "Cluster buyers",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Signal score",
+              "displayName": "Signal score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Signal drivers",
+              "displayName": "Signal drivers",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Filing URL",
+              "displayName": "Filing URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Last checked",
+              "displayName": "Last checked",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "a75e0002-0002-4a10-9a10-000000000005",
+      "name": "Save Form 4 to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        260,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://us-market-sec-macro-feed-api.p.rapidapi.com/v1/sec-13f",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "presetFunds",
+              "value": "={{ $('Config (edit settings here)').first().json.presetFunds }}"
+            },
+            {
+              "name": "reportPeriod",
+              "value": "latest"
+            },
+            {
+              "name": "actions",
+              "value": "={{ $('Config (edit settings here)').first().json.f13Actions }}"
+            },
+            {
+              "name": "addThresholdPct",
+              "value": "25"
+            },
+            {
+              "name": "sortBy",
+              "value": "conviction"
+            },
+            {
+              "name": "maxResults",
+              "value": "={{ $('Config (edit settings here)').first().json.f13MaxResults }}"
+            },
+            {
+              "name": "tickers",
+              "value": "={{ $('Config (edit settings here)').first().json.f13Tickers }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-rapidapi-host",
+              "value": "us-market-sec-macro-feed-api.p.rapidapi.com"
+            }
+          ]
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 180000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "a75e0002-0002-4a10-9a10-000000000006",
+      "name": "SEC 13F (institutional flows)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        500,
+        0
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "RapidAPI key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// One SEC 13F response -> one item per institutional position change for the 13F Flows sheet.\nconst response = $input.first().json;\nconst now = new Date().toISOString();\n\nif (!response || response.ok !== true) {\n  const message =\n    (response && response.error && response.error.message) ||\n    (response && response.message) ||\n    'API request failed — check the API key credential.';\n  return [{ json: { key: '13f|error', fund: '(request failed)', drivers: message, checkedAt: now } }];\n}\n\nconst rows = Array.isArray(response.rows) ? response.rows : [];\nif (!rows.length) {\n  return [{ json: { key: '13f|no-rows', fund: '(no rows)', drivers: 'No 13F positions matched the current filters this run.', checkedAt: now } }];\n}\n\nreturn rows.map((r) => {\n  const funds = (r.fundsAccumulating != null ? r.fundsAccumulating : 0) + ' / ' +\n    (r.fundsDistributing != null ? r.fundsDistributing : 0) + ' / ' +\n    (r.fundsHolding != null ? r.fundsHolding : 0) +\n    ' (of ' + (r.fundsReporting != null ? r.fundsReporting : '?') + ')';\n  const key = '13f|' + [r.fundCik || '', r.reportPeriod || '', r.cusip || '', r.putCall || '', r.titleOfClass || ''].join('|');\n  return { json: {\n    key,\n    fund: r.fundName || '',\n    manager: r.fundManager || '',\n    reportPeriod: r.reportPeriod || '',\n    filed: r.filingDate || '',\n    action: r.action || '',\n    ticker: r.ticker || '',\n    issuer: r.issuerName || '',\n    cusip: r.cusip || '',\n    putCall: r.putCall || '',\n    shareChange: r.shareChange != null ? r.shareChange : '',\n    shareChangePct: r.shareChangePct != null ? r.shareChangePct : '',\n    estFlowUsd: r.estimatedFlowUsd != null ? r.estimatedFlowUsd : '',\n    currentValueUsd: r.currentValueUsd != null ? r.currentValueUsd : '',\n    portfolioWeightPct: r.portfolioWeightPct != null ? r.portfolioWeightPct : '',\n    convictionScore: r.convictionScore != null ? r.convictionScore : '',\n    consensusAction: r.consensusAction || '',\n    fundsSummary: funds,\n    drivers: Array.isArray(r.convictionDrivers) ? r.convictionDrivers.join('; ') : '',\n    filingUrl: r.filingUrl || '',\n    checkedAt: now,\n  } };\n});\n"
+      },
+      "id": "a75e0002-0002-4a10-9a10-000000000007",
+      "name": "Clean 13F fields",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        740,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "13F Flows",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Key": "={{ $json.key }}",
+            "Fund": "={{ $json.fund }}",
+            "Fund manager": "={{ $json.manager }}",
+            "Report period": "={{ $json.reportPeriod }}",
+            "Filed": "={{ $json.filed }}",
+            "Action": "={{ $json.action }}",
+            "Ticker": "={{ $json.ticker }}",
+            "Issuer": "={{ $json.issuer }}",
+            "CUSIP": "={{ $json.cusip }}",
+            "Put/Call": "={{ $json.putCall }}",
+            "Share change": "={{ $json.shareChange }}",
+            "Share change %": "={{ $json.shareChangePct }}",
+            "Est. flow USD": "={{ $json.estFlowUsd }}",
+            "Current value USD": "={{ $json.currentValueUsd }}",
+            "Portfolio weight %": "={{ $json.portfolioWeightPct }}",
+            "Conviction score": "={{ $json.convictionScore }}",
+            "Consensus action": "={{ $json.consensusAction }}",
+            "Funds (acc / dist / hold)": "={{ $json.fundsSummary }}",
+            "Conviction drivers": "={{ $json.drivers }}",
+            "Filing URL": "={{ $json.filingUrl }}",
+            "Last checked": "={{ $json.checkedAt }}"
+          },
+          "matchingColumns": [
+            "Key"
+          ],
+          "schema": [
+            {
+              "id": "Key",
+              "displayName": "Key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Fund",
+              "displayName": "Fund",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Fund manager",
+              "displayName": "Fund manager",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Report period",
+              "displayName": "Report period",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Filed",
+              "displayName": "Filed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Action",
+              "displayName": "Action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Ticker",
+              "displayName": "Ticker",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Issuer",
+              "displayName": "Issuer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "CUSIP",
+              "displayName": "CUSIP",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Put/Call",
+              "displayName": "Put/Call",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Share change",
+              "displayName": "Share change",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Share change %",
+              "displayName": "Share change %",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Est. flow USD",
+              "displayName": "Est. flow USD",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Current value USD",
+              "displayName": "Current value USD",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Portfolio weight %",
+              "displayName": "Portfolio weight %",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Conviction score",
+              "displayName": "Conviction score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Consensus action",
+              "displayName": "Consensus action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Funds (acc / dist / hold)",
+              "displayName": "Funds (acc / dist / hold)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Conviction drivers",
+              "displayName": "Conviction drivers",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Filing URL",
+              "displayName": "Filing URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Last checked",
+              "displayName": "Last checked",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "a75e0002-0002-4a10-9a10-000000000008",
+      "name": "Save 13F to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        980,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://us-market-sec-macro-feed-api.p.rapidapi.com/v1/macro-calendar",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "currencies",
+              "value": "={{ $('Config (edit settings here)').first().json.macroCurrencies }}"
+            },
+            {
+              "name": "impacts",
+              "value": "={{ $('Config (edit settings here)').first().json.macroImpacts }}"
+            },
+            {
+              "name": "windowDays",
+              "value": "={{ $('Config (edit settings here)').first().json.macroWindowDays }}"
+            },
+            {
+              "name": "pastDays",
+              "value": "={{ $('Config (edit settings here)').first().json.macroPastDays }}"
+            },
+            {
+              "name": "riskWindowMinutes",
+              "value": "={{ $('Config (edit settings here)').first().json.macroRiskWindowMinutes }}"
+            },
+            {
+              "name": "maxEvents",
+              "value": "={{ $('Config (edit settings here)').first().json.macroMaxEvents }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-rapidapi-host",
+              "value": "us-market-sec-macro-feed-api.p.rapidapi.com"
+            }
+          ]
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 180000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "a75e0002-0002-4a10-9a10-000000000009",
+      "name": "Macro calendar",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1220,
+        0
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "RapidAPI key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// One macro-calendar response -> one item per macro event for the Macro Calendar sheet.\nconst response = $input.first().json;\nconst now = new Date().toISOString();\n\nif (!response || response.ok !== true) {\n  const message =\n    (response && response.error && response.error.message) ||\n    (response && response.message) ||\n    'API request failed — check the API key credential.';\n  return [{ json: { key: 'macro|error', event: '(request failed)', note: message, checkedAt: now } }];\n}\n\nconst events = (Array.isArray(response.rows) ? response.rows : []).filter((r) => r.recordType === 'macro_event');\nif (!events.length) {\n  return [{ json: { key: 'macro|no-rows', event: '(no events)', note: 'No macro events matched the current filters this run.', checkedAt: now } }];\n}\n\nfunction utc(iso) {\n  if (!iso) return '';\n  const m = String(iso).match(/^(\\d{4}-\\d{2}-\\d{2})T(\\d{2}:\\d{2})/);\n  return m ? m[1] + ' ' + m[2] + ' UTC' : String(iso);\n}\nconst txt = (v) => (v === null || v === undefined ? '' : String(v));\n\nreturn events.map((r) => {\n  const key = 'macro|' + (r.dedupeKey || r.eventId || [r.currency || '', r.eventTimeUtc || '', r.title || ''].join('|'));\n  return { json: {\n    key,\n    event: r.title || '',\n    currency: r.currency || '',\n    impact: r.impact || '',\n    eventTimeUtc: utc(r.eventTimeUtc),\n    minutesUntil: r.minutesUntil != null ? r.minutesUntil : '',\n    status: r.status || '',\n    highRisk: r.highRiskWindow ? 'Yes' : 'No',\n    tradingAction: r.tradingAction || '',\n    forecast: txt(r.forecast),\n    previous: txt(r.previous),\n    actual: txt(r.actual),\n    surprisePct: r.surpriseDeltaPct != null ? r.surpriseDeltaPct : '',\n    surpriseDir: r.surpriseDirection || '',\n    materialSurprise: r.isMaterialSurprise ? 'Yes' : 'No',\n    sources: Array.isArray(r.sources) ? r.sources.join(', ') : txt(r.sources),\n    note: r.surpriseNote || '',\n    checkedAt: now,\n  } };\n});\n"
+      },
+      "id": "a75e0002-0002-4a10-9a10-000000000010",
+      "name": "Clean macro fields",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1460,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Macro Calendar",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Key": "={{ $json.key }}",
+            "Event": "={{ $json.event }}",
+            "Currency": "={{ $json.currency }}",
+            "Impact": "={{ $json.impact }}",
+            "Event time (UTC)": "={{ $json.eventTimeUtc }}",
+            "Minutes until": "={{ $json.minutesUntil }}",
+            "Status": "={{ $json.status }}",
+            "High-risk window": "={{ $json.highRisk }}",
+            "Trading action": "={{ $json.tradingAction }}",
+            "Forecast": "={{ $json.forecast }}",
+            "Previous": "={{ $json.previous }}",
+            "Actual": "={{ $json.actual }}",
+            "Surprise %": "={{ $json.surprisePct }}",
+            "Surprise direction": "={{ $json.surpriseDir }}",
+            "Material surprise": "={{ $json.materialSurprise }}",
+            "Sources": "={{ $json.sources }}",
+            "Note": "={{ $json.note }}",
+            "Last checked": "={{ $json.checkedAt }}"
+          },
+          "matchingColumns": [
+            "Key"
+          ],
+          "schema": [
+            {
+              "id": "Key",
+              "displayName": "Key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Event",
+              "displayName": "Event",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Currency",
+              "displayName": "Currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Impact",
+              "displayName": "Impact",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Event time (UTC)",
+              "displayName": "Event time (UTC)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Minutes until",
+              "displayName": "Minutes until",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "High-risk window",
+              "displayName": "High-risk window",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Trading action",
+              "displayName": "Trading action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Forecast",
+              "displayName": "Forecast",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Previous",
+              "displayName": "Previous",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Actual",
+              "displayName": "Actual",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Surprise %",
+              "displayName": "Surprise %",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Surprise direction",
+              "displayName": "Surprise direction",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Material surprise",
+              "displayName": "Material surprise",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Sources",
+              "displayName": "Sources",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Note",
+              "displayName": "Note",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Last checked",
+              "displayName": "Last checked",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "a75e0002-0002-4a10-9a10-000000000011",
+      "name": "Save macro to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1700,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// One Slack digest built from the three raw API responses.\nconst f4 = $('SEC Form 4 (insiders)').first().json || {};\nconst f13 = $('SEC 13F (institutional flows)').first().json || {};\nconst mc = $('Macro calendar').first().json || {};\nconst lines = [];\n\nfunction compactUsd(n) {\n  const a = Math.abs(Number(n) || 0);\n  if (a >= 1e9) return '$' + (a / 1e9).toFixed(1) + 'B';\n  if (a >= 1e6) return '$' + (a / 1e6).toFixed(1) + 'M';\n  if (a >= 1e3) return '$' + Math.round(a / 1e3) + 'K';\n  return '$' + Math.round(a);\n}\nfunction errText(resp) {\n  return (resp && resp.error && resp.error.message) || (resp && resp.message) || 'request failed';\n}\n\n// Form 4 insiders\nif (!f4 || f4.ok !== true) {\n  lines.push('⚠️ SEC Form 4: ' + errText(f4));\n} else {\n  const rows = Array.isArray(f4.rows) ? f4.rows : [];\n  const trades = rows.filter((r) => r.recordType === 'insider_trade');\n  const clusters = rows.filter((r) => r.recordType === 'insider_cluster');\n  const vs = f4.buyVsSell || {};\n  lines.push(`👤 *Form 4 insiders* — ${trades.length} trade(s), ${clusters.length} cluster(s) · buys ${compactUsd(vs.buyUsd)} / sells ${compactUsd(vs.sellUsd)}`);\n  const codeLabel = (r) => r.transactionType || (r.transactionCode === 'P' ? 'buy' : r.transactionCode === 'S' ? 'sell' : '');\n  (f4.topTrades || trades.slice(0, 3)).slice(0, 3).forEach((r) => {\n    lines.push(`• ${r.ticker || '?'} ${r.insiderName || ''}${Array.isArray(r.roles) && r.roles.length ? ' (' + r.roles.join('/') + ')' : ''} — ${r.transactionCode || ''} ${codeLabel(r)} ${compactUsd(r.totalValueUsd)} ${r.transactionDate || ''}${r.isClusterBuy ? ' · CLUSTER' : ''}`);\n  });\n  clusters.slice(0, 2).forEach((c) => {\n    lines.push(`🔔 Cluster buy: ${c.ticker || '?'} ${c.companyName || ''} — ${c.clusterBuyerCount || '?'} buyer(s), ${compactUsd(c.clusterTotalUsd)}`);\n  });\n}\n\n// 13F institutional flows\nif (!f13 || f13.ok !== true) {\n  lines.push('⚠️ SEC 13F: ' + errText(f13));\n} else {\n  const rows = Array.isArray(f13.rows) ? f13.rows : [];\n  lines.push(`🏦 *13F flows* — ${rows.length} row(s), period ${f13.reportPeriod || 'latest'}`);\n  (f13.topConsensus || []).slice(0, 3).forEach((c) => {\n    lines.push(`• ${c.ticker || c.cusip || '?'} — ${c.consensusAction || '?'} · conviction ${c.convictionScore != null ? c.convictionScore : '?'} · net flow ${compactUsd(c.netFlowUsd)} · ${c.fundsAccumulating != null ? c.fundsAccumulating : '?'} accumulating / ${c.fundsDistributing != null ? c.fundsDistributing : '?'} distributing`);\n  });\n}\n\n// Macro calendar\nif (!mc || mc.ok !== true) {\n  lines.push('⚠️ Macro calendar: ' + errText(mc));\n} else {\n  const g = mc.guard || {};\n  lines.push(`📅 *Macro calendar* — guard ${g.recommendedAction || '?'} · ${g.pausedWindows != null ? g.pausedWindows : '?'} pause window(s)`);\n  const nextEv = g.nextHighImpactEvent;\n  if (nextEv) {\n    lines.push(`• Next high-impact: ${nextEv.currency || ''} ${nextEv.title || ''} — ${nextEv.eventTimeUtc || ''}${nextEv.minutesUntil != null ? ' (in ' + nextEv.minutesUntil + ' min)' : ''}`);\n  }\n  const nextKey = nextEv ? [nextEv.currency, nextEv.title, nextEv.eventTimeUtc].join('|') : '';\n  const evs = (Array.isArray(mc.rows) ? mc.rows : []).filter((r) => r.recordType === 'macro_event');\n  const hot = evs.filter((r) => r.highRiskWindow);\n  const upcomingHigh = evs.filter((r) => r.status !== 'released' && String(r.impact || '').toLowerCase() === 'high' && [r.currency, r.title, r.eventTimeUtc].join('|') !== nextKey).slice(0, 3);\n  (hot.length ? hot.slice(0, 3) : upcomingHigh).forEach((r) => {\n    lines.push(`• ${r.currency || ''} ${r.title || ''} — ${r.eventTimeUtc || ''}${r.minutesUntil != null ? ' (' + r.minutesUntil + ' min)' : ''} · ${r.tradingAction || ''}`);\n  });\n}\n\nreturn [{ json: { digest: lines.join('\\n') } }];\n"
+      },
+      "id": "a75e0002-0002-4a10-9a10-000000000012",
+      "name": "Build Slack digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1940,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0000000000",
+          "mode": "list",
+          "cachedResultName": "#market-intel"
+        },
+        "text": "=📈 *US Market, SEC & Macro digest*\n{{ $json.digest }}",
+        "otherOptions": {}
+      },
+      "id": "a75e0002-0002-4a10-9a10-000000000013",
+      "name": "Post digest to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2200,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Every day 12:00 UTC": {
+      "main": [
+        [
+          {
+            "node": "Config (edit settings here)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config (edit settings here)": {
+      "main": [
+        [
+          {
+            "node": "SEC Form 4 (insiders)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SEC Form 4 (insiders)": {
+      "main": [
+        [
+          {
+            "node": "Clean Form 4 fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean Form 4 fields": {
+      "main": [
+        [
+          {
+            "node": "Save Form 4 to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Form 4 to Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "SEC 13F (institutional flows)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SEC 13F (institutional flows)": {
+      "main": [
+        [
+          {
+            "node": "Clean 13F fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean 13F fields": {
+      "main": [
+        [
+          {
+            "node": "Save 13F to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save 13F to Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Macro calendar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Macro calendar": {
+      "main": [
+        [
+          {
+            "node": "Clean macro fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean macro fields": {
+      "main": [
+        [
+          {
+            "node": "Save macro to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save macro to Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Build Slack digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Slack digest": {
+      "main": [
+        [
+          {
+            "node": "Post digest to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false
+}
