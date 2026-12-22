@@ -72,3 +72,15 @@ Captured real rows (offline, for the schema): [`samples/`](../samples).
 
 Nothing in these folders stores a secret: keys live in your own Google Sheet / Apps Script
 Properties or in an n8n credential.
+
+## Packed bundle (optional, $12)
+
+Want everything in one download? The **6 No-Code Automation Templates bundle** packs the six Apps
+Scripts, the six n8n workflows and the six READMEs together with a **START_HERE** guide (3-step
+setup, endpoint cheat sheet, marketplace and x402 links), a ready-to-paste AI customization
+prompt and a customization checklist:
+
+- **[6 No-Code Automation Templates — n8n + Google Sheets bundle · $12](https://kgycraft.gumroad.com/l/nocode-automation-templates-bundle)**
+
+The template files in this folder stay free on GitHub under the MIT license — the bundle is an
+optional convenience pack with the consolidated start guide and extras.
