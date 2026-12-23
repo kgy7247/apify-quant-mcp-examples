@@ -13,8 +13,9 @@ Four row types in one dataset: `liquidation_summary` (one per symbol),
     python3 examples/05_liquidation_clusters.py --input '{"symbols": ["BTC"], "lookbackMinutes": 120, "clusterLimit": 8}'
     python3 examples/05_liquidation_clusters.py --input '{"symbols": ["SOL", "HYPE"], "sortClustersBy": "distance"}'
 
-Cost note: this Actor charges per row and a full 20-symbol default run writes ~172 rows.
-This example scans three symbols with 4 zones each (~30 rows), and `--max-charge` caps the run.
+Cost note: $0.001 start + $0.02 per row; a full 20-symbol default run writes ~172 rows (≈ $3.45).
+This example scans three symbols with 4 zones each (~30 rows, ≈ $0.60), so the default cap is 0.70
+(~34 rows); Apify rejects a cap below $0.03. `--max-charge` caps the run at your ceiling.
 
 Needs: apify-client (pip install -r requirements.txt) + requests for the REST fallback.
 """
@@ -91,7 +92,7 @@ PRINT_TABLE = [
 
 
 # --------------------------------------------------------------------------- runner
-def run_actor(actor_id: str, run_input: dict, max_charge_usd: float = 0.10) -> list[dict]:
+def run_actor(actor_id: str, run_input: dict, max_charge_usd: float = 0.70) -> list[dict]:
     """Run an Actor and return its dataset rows."""
     token = _token()
     try:
@@ -205,7 +206,7 @@ def _fmt(value) -> str:
 # --------------------------------------------------------------------------- main
 def main() -> None:
     parser = argparse.ArgumentParser(description="Liquidation clusters & order flow")
-    parser.add_argument("--max-charge", type=float, default=0.10, help="run cost cap in USD (default 0.10)")
+    parser.add_argument("--max-charge", type=float, default=0.70, help="run cost cap in USD (default 0.70)")
     parser.add_argument("--out", default="out", help="output directory (default ./out)")
     parser.add_argument("--input", default="{}", help="JSON merged on top of the default input")
     args = parser.parse_args()

@@ -13,6 +13,10 @@ DexScreener link / contract address).
     python3 examples/04_dexscreener_rug_scanner.py --input '{"mode": "search", "query": "WIF"}'
     python3 examples/04_dexscreener_rug_scanner.py --input '{"mode": "trending_boosts", "maxRiskScore": 25, "minLiquidityUsd": 50000}'
 
+Cost note: $0.001 start + $0.02 per row. The default run below asks for 25 pairs (~25 rows, ≈ $0.50),
+so the default cap is 0.60 (~29 rows); Apify rejects a cap below $0.03. `--max-charge` stops the run
+at your ceiling.
+
 Needs: apify-client (pip install -r requirements.txt) + requests for the REST fallback.
 """
 
@@ -59,7 +63,7 @@ TABLE = [
 
 
 # --------------------------------------------------------------------------- runner
-def run_actor(actor_id: str, run_input: dict, max_charge_usd: float = 0.10) -> list[dict]:
+def run_actor(actor_id: str, run_input: dict, max_charge_usd: float = 0.60) -> list[dict]:
     """Run an Actor and return its dataset rows."""
     token = _token()
     try:
@@ -173,7 +177,7 @@ def _fmt(value) -> str:
 # --------------------------------------------------------------------------- main
 def main() -> None:
     parser = argparse.ArgumentParser(description="DexScreener momentum & rug-risk scanner")
-    parser.add_argument("--max-charge", type=float, default=0.05, help="run cost cap in USD (default 0.05)")
+    parser.add_argument("--max-charge", type=float, default=0.60, help="run cost cap in USD (default 0.60)")
     parser.add_argument("--out", default="out", help="output directory (default ./out)")
     parser.add_argument("--input", default="{}", help="JSON merged on top of the default input")
     args = parser.parse_args()

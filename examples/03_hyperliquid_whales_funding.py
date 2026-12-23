@@ -13,6 +13,10 @@ Three row types come back in one dataset: `whale_position`, `market_funding` and
     python3 examples/03_hyperliquid_whales_funding.py --input '{"mode": "both", "whaleLimit": 5}'
     python3 examples/03_hyperliquid_whales_funding.py --input '{"walletAddresses": ["0x…", "0x…"]}'
 
+Cost note: $0.001 start + $0.015 per row. The default run below (top 5 whales, ≤3 positions each →
+up to 15 rows) costs about $0.23, so the default cap is 0.25 (~16 rows); Apify rejects a cap
+below $0.03. `--max-charge` stops the run at your ceiling.
+
 Needs: apify-client (pip install -r requirements.txt) + requests for the REST fallback.
 """
 
@@ -81,7 +85,7 @@ TABLES = {
 
 
 # --------------------------------------------------------------------------- runner
-def run_actor(actor_id: str, run_input: dict, max_charge_usd: float = 0.10) -> list[dict]:
+def run_actor(actor_id: str, run_input: dict, max_charge_usd: float = 0.25) -> list[dict]:
     """Run an Actor and return its dataset rows."""
     token = _token()
     try:
@@ -195,7 +199,7 @@ def _fmt(value) -> str:
 # --------------------------------------------------------------------------- main
 def main() -> None:
     parser = argparse.ArgumentParser(description="Hyperliquid whales + funding scanner")
-    parser.add_argument("--max-charge", type=float, default=0.08, help="run cost cap in USD (default 0.08)")
+    parser.add_argument("--max-charge", type=float, default=0.25, help="run cost cap in USD (default 0.25)")
     parser.add_argument("--out", default="out", help="output directory (default ./out)")
     parser.add_argument("--input", default="{}", help="JSON merged on top of the default input")
     args = parser.parse_args()

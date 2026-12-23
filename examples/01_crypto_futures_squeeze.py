@@ -8,11 +8,14 @@ Runs the Actor, prints the result as a table and saves it as JSON + CSV.
 
     export APIFY_TOKEN=apify_api_xxx        # https://console.apify.com/account/integrations
     python3 examples/01_crypto_futures_squeeze.py
-    python3 examples/01_crypto_futures_squeeze.py --max-charge 0.05
+    python3 examples/01_crypto_futures_squeeze.py --max-charge 0.20
     python3 examples/01_crypto_futures_squeeze.py --input '{"symbols": ["INJ", "SEI"], "squeezeOnly": true}'
 
 The `--input` JSON is merged on top of DEFAULT_INPUT below, so you only pass what you change.
 `--max-charge` is the run's cost cap in USD (the Actor stops when it is reached).
+
+Cost note: $0.001 start + $0.015 per row. The default run below (5 symbols × 2 exchanges, ~10 rows)
+costs about $0.15, so the default cap is 0.20 (~13 rows); Apify rejects a cap below $0.02.
 
 Needs: apify-client (pip install -r requirements.txt) + requests for the REST fallback.
 """
@@ -62,7 +65,7 @@ TABLE = [
 
 
 # --------------------------------------------------------------------------- runner
-def run_actor(actor_id: str, run_input: dict, max_charge_usd: float = 0.10) -> list[dict]:
+def run_actor(actor_id: str, run_input: dict, max_charge_usd: float = 0.20) -> list[dict]:
     """Run an Actor and return its dataset rows."""
     token = _token()
     try:
@@ -171,7 +174,7 @@ def _fmt(value) -> str:
 # --------------------------------------------------------------------------- main
 def main() -> None:
     parser = argparse.ArgumentParser(description="Crypto futures squeeze / funding scanner")
-    parser.add_argument("--max-charge", type=float, default=0.05, help="run cost cap in USD (default 0.05)")
+    parser.add_argument("--max-charge", type=float, default=0.20, help="run cost cap in USD (default 0.20)")
     parser.add_argument("--out", default="out", help="output directory (default ./out)")
     parser.add_argument("--input", default="{}", help="JSON merged on top of the default input")
     args = parser.parse_args()

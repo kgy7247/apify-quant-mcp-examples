@@ -24,7 +24,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://api.apify.com/v2/acts/kgy7247~hyperliquid-whale-funding-scanner/run-sync-get-dataset-items?maxTotalChargeUsd=0.10&clean=true&format=json",
+        "url": "https://api.apify.com/v2/acts/kgy7247~hyperliquid-whale-funding-scanner/run-sync-get-dataset-items?maxTotalChargeUsd=0.50&clean=true&format=json",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
