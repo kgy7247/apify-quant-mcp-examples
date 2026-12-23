@@ -3,8 +3,8 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Shopify Store Spy → Google Sheets + Slack (setup)\n\n1. **API key** — create a *Header Auth* credential named `RapidAPI key`:\n   - Name: `x-rapidapi-key`\n   - Value: your key from rapidapi.com/김건엽/api/shopify-store-spy-e-commerce-intelligence-api\n   - Pick it in the **Shopify Store Spy** HTTP node.\n   - API.market instead? URL → `https://prod.api.market/api/v1/smart-data-api/shopify-store-spy-api/v1/shopify-spy`, credential header name → `x-api-market-key`, and delete the `x-rapidapi-host` header in the HTTP node.\n\n2. **Domains** — open **Config** and edit `domains`: comma-separated store domains, e.g. `www.allbirds.com,kith.com`. One API call analyzes up to 5 stores; for a longer list, copy the Config + HTTP nodes with the next 5 domains, or use the Google Sheets script template (it batches automatically).\n\n3. **Google Sheets** — pick your spreadsheet in **Save to Google Sheets** (create a tab named `Stores` with the header row from README) and choose your Google Sheets credential.\n\n4. **Slack** — pick your channel + credential in **Post digest to Slack**. Not using Slack? Right-click that node → *Deactivate* — the sheet is written before it.\n\n5. Press **Execute workflow** once, then switch the workflow to **Active**.\n\nData: public Shopify storefront surfaces only; official business emails are PII-filtered by the API.",
-        "height": 520,
+        "content": "## Shopify Store Spy → Google Sheets + Slack (setup)\n\n1. **API key** — create a *Header Auth* credential named `RapidAPI key`:\n   - Name: `x-rapidapi-key`\n   - Value: your key from rapidapi.com/김건엽/api/shopify-store-spy-e-commerce-intelligence-api\n   - Pick it in the **Shopify Store Spy** HTTP node.\n   - API.market instead? URL → `https://prod.api.market/api/v1/smart-data-api/shopify-store-spy-api/v1/shopify-spy`, credential header name → `x-api-market-key`, and delete the `x-rapidapi-host` header in the HTTP node.\n\n2. **Domains** — open **Config** and edit `domains`: comma-separated store domains, e.g. `www.allbirds.com,kith.com`. One API call analyzes up to 5 stores; for a longer list, copy the Config + HTTP nodes with the next 5 domains, or use the Google Sheets script template (it batches automatically). `requestRegion` (optional, e.g. `KR`) is stored as the request region when the API response does not include one.\n\n3. **Google Sheets** — pick your spreadsheet in **Save to Google Sheets** (create a tab named `Stores` with the header row from README — 27 columns) and choose your Google Sheets credential. Every row stores the **presentment currency**, **base currency** and **request region** next to the prices, so a Shopify Markets localisation change is not mistaken for a price move, plus `fetched_at` and `run_id`.\n\n4. **Slack** — pick your channel + credential in **Post digest to Slack**. Not using Slack? Right-click that node → *Deactivate* — the sheet is written before it.\n\n5. Press **Execute workflow** once, then switch the workflow to **Active**.\n\nData: public Shopify storefront surfaces only; official business emails are PII-filtered by the API.",
+        "height": 580,
         "width": 520,
         "color": 5
       },
@@ -75,6 +75,12 @@
               "id": "c5a1e000-0002-4b20-9c20-000000000106",
               "name": "sortBy",
               "value": "default",
+              "type": "string"
+            },
+            {
+              "id": "c5a1e000-0002-4b20-9c20-000000000107",
+              "name": "requestRegion",
+              "value": "",
               "type": "string"
             }
           ]
@@ -165,7 +171,7 @@
     {
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "// One API response -> one item per store, shaped for the Stores sheet columns.\nconst response = $input.first().json;\n\nconst SIGNAL_LABELS = {\n  discountHeavy: 'discount-heavy',\n  soldOutPressure: 'sold-out pressure',\n  recentlyActive: 'recently active',\n  hasEmailMarketingStack: 'email marketing stack',\n  hasPaidAdPixels: 'ad pixels',\n  hasReviewsApp: 'reviews app',\n};\n\nconst now = new Date().toISOString();\n\nif (!response || response.ok !== true) {\n  const message =\n    (response && response.error && response.error.message) ||\n    (response && response.message) ||\n    'API request failed — check the API key credential and your domains.';\n  return [{ json: { domain: '(request failed)', ok: false, status: 'Error', notes: message, checkedAt: now } }];\n}\n\nconst results = Array.isArray(response.results) ? response.results : (response.storeSummary ? [response] : []);\nconst complete = response.complete !== false;\nconst topWarnings = Array.isArray(response.warnings) ? response.warnings : [];\n\nreturn results.map((r) => {\n  const s = r.storeSummary || {};\n  const price = s.priceStats || {};\n  const disc = s.discountStats || {};\n  const avail = s.availability || {};\n  const rec = s.recency || {};\n  const signals = s.signals || {};\n  const tech = Array.isArray(s.techStackNames)\n    ? s.techStackNames\n    : (Array.isArray(s.techStack) ? s.techStack.map((t) => t.name) : []);\n  const emails = Array.isArray(s.businessEmails) ? s.businessEmails : [];\n  const socials = Array.isArray(s.socialLinks) ? s.socialLinks.map((x) => x.platform + ': ' + x.url) : [];\n  const activeSignals = Object.keys(signals).filter((k) => signals[k]).map((k) => SIGNAL_LABELS[k] || k);\n\n  const notes = [];\n  if (r.ok !== true) notes.push((r.error && r.error.message) || 'The store could not be analyzed.');\n  if (s.currencyLocalized) notes.push('Prices localised to ' + s.currency + ' (store base currency ' + s.baseCurrency + ').');\n  if (!complete) notes.push('Partial response (complete=false): a store failed or the 24-second API budget was reached.');\n  (Array.isArray(r.warnings) ? r.warnings : []).concat(topWarnings).forEach((w) => notes.push(w));\n\n  return {\n    json: {\n      domain: r.domain || r.input || '',\n      ok: r.ok === true,\n      status: r.ok === true ? (complete ? 'OK' : 'OK (partial)') : 'Error: ' + ((r.error && r.error.code) || 'failed'),\n      storeName: s.storeName || '',\n      currency: s.currency || price.currency || '',\n      productsAnalyzed: s.productsReturned != null ? s.productsReturned : (Array.isArray(r.products) ? r.products.length : ''),\n      catalogSize: s.catalogSize != null ? s.catalogSize : '',\n      newLast30Days: rec.newLast30Days != null ? rec.newLast30Days : '',\n      updatedLast30Days: rec.updatedLast30Days != null ? rec.updatedLast30Days : '',\n      avgPrice: price.avgPrice != null ? price.avgPrice : '',\n      medianPrice: price.medianPrice != null ? price.medianPrice : '',\n      minPrice: price.minPrice != null ? price.minPrice : '',\n      maxPrice: price.maxPrice != null ? price.maxPrice : '',\n      discountedSharePct: disc.discountedSharePct != null ? disc.discountedSharePct : '',\n      avgDiscountPct: disc.avgDiscountPct != null ? disc.avgDiscountPct : '',\n      maxDiscountPct: disc.maxDiscountPct != null ? disc.maxDiscountPct : '',\n      soldOutSharePct: avail.soldOutSharePct != null ? avail.soldOutSharePct : '',\n      latestUpdatedAt: rec.latestUpdatedAt || '',\n      techStack: tech.join(', '),\n      businessEmails: emails.join(', '),\n      socialLinks: socials.join('\\n'),\n      signals: activeSignals.join(', '),\n      storeUrl: r.url || (s.domain ? 'https://' + s.domain : ''),\n      notes: notes.join(' '),\n      checkedAt: now,\n    },\n  };\n});\n"
+        "jsCode": "// One API response -> one item per store, shaped for the Stores sheet columns.\nconst response = $input.first().json;\n\nconst SIGNAL_LABELS = {\n  discountHeavy: 'discount-heavy',\n  soldOutPressure: 'sold-out pressure',\n  recentlyActive: 'recently active',\n  hasEmailMarketingStack: 'email marketing stack',\n  hasPaidAdPixels: 'ad pixels',\n  hasReviewsApp: 'reviews app',\n};\n\nconst fetchedAt = new Date().toISOString();\nlet execId = '';\ntry { execId = ($execution && $execution.id) ? String($execution.id) : ''; } catch (e) { execId = ''; }\nconst runId = execId ? 'n8n-' + execId : 'run-' + fetchedAt.replace(/[-:]/g, '').replace(/\\.\\d+Z$/, 'Z');\n\nconst cfg = $('Config (edit domains here)').first().json;\nconst cfgRegion = String((cfg && cfg.requestRegion) || '').trim().toUpperCase() || null;\n\n// Request region: use the API's own value when it returns one; otherwise the Config label; otherwise null.\nconst pickRequestRegion = (r, s) => {\n  const bits = [\n    r && r.requestRegion, r && r.region, r && r.requestedRegion,\n    s && s.requestRegion, s && s.region,\n    response && response.requestRegion, response && response.region,\n    response && response.params && response.params.region,\n    response && response.params && response.params.requestRegion,\n  ];\n  for (const b of bits) {\n    if (b !== null && b !== undefined && String(b).trim()) return String(b).trim().toUpperCase();\n  }\n  return '';\n};\n\nif (!response || response.ok !== true) {\n  const message =\n    (response && response.error && response.error.message) ||\n    (response && response.message) ||\n    'API request failed — check the API key credential and your domains.';\n  return [{ json: {\n    domain: '(request failed)',\n    ok: false,\n    status: 'Error',\n    presentmentCurrency: '',\n    baseCurrency: '',\n    requestRegion: cfgRegion,\n    notes: message,\n    fetchedAt,\n    runId,\n  } }];\n}\n\nconst results = Array.isArray(response.results) ? response.results : (response.storeSummary ? [response] : []);\nconst complete = response.complete !== false;\nconst topWarnings = Array.isArray(response.warnings) ? response.warnings : [];\n\nreturn results.map((r) => {\n  const s = r.storeSummary || {};\n  const price = s.priceStats || {};\n  const disc = s.discountStats || {};\n  const avail = s.availability || {};\n  const rec = s.recency || {};\n  const signals = s.signals || {};\n  const tech = Array.isArray(s.techStackNames)\n    ? s.techStackNames\n    : (Array.isArray(s.techStack) ? s.techStack.map((t) => t.name) : []);\n  const emails = Array.isArray(s.businessEmails) ? s.businessEmails : [];\n  const socials = Array.isArray(s.socialLinks) ? s.socialLinks.map((x) => x.platform + ': ' + x.url) : [];\n  const activeSignals = Object.keys(signals).filter((k) => signals[k]).map((k) => SIGNAL_LABELS[k] || k);\n\n  // Presentment currency = the currency the returned prices are in (Shopify Markets may localise per request region).\n  // Base currency = the store's own currency; when the two differ, compare prices only across rows with the same pair.\n  const presentmentCurrency = s.currency || price.currency || '';\n  const baseCurrency = s.baseCurrency || '';\n  const requestRegion = pickRequestRegion(r, s) || cfgRegion || null;\n\n  const notes = [];\n  if (r.ok !== true) notes.push((r.error && r.error.message) || 'The store could not be analyzed.');\n  if (s.currencyLocalized) notes.push('Prices localised to ' + presentmentCurrency + ' (store base currency ' + baseCurrency + ').');\n  if (!complete) notes.push('Partial response (complete=false): a store failed or the 24-second API budget was reached.');\n  (Array.isArray(r.warnings) ? r.warnings : []).concat(topWarnings).forEach((w) => notes.push(w));\n\n  return {\n    json: {\n      domain: r.domain || r.input || '',\n      ok: r.ok === true,\n      status: r.ok === true ? (complete ? 'OK' : 'OK (partial)') : 'Error: ' + ((r.error && r.error.code) || 'failed'),\n      storeName: s.storeName || '',\n      presentmentCurrency,\n      baseCurrency,\n      requestRegion,\n      productsAnalyzed: s.productsReturned != null ? s.productsReturned : (Array.isArray(r.products) ? r.products.length : ''),\n      catalogSize: s.catalogSize != null ? s.catalogSize : '',\n      newLast30Days: rec.newLast30Days != null ? rec.newLast30Days : '',\n      updatedLast30Days: rec.updatedLast30Days != null ? rec.updatedLast30Days : '',\n      avgPrice: price.avgPrice != null ? price.avgPrice : '',\n      medianPrice: price.medianPrice != null ? price.medianPrice : '',\n      minPrice: price.minPrice != null ? price.minPrice : '',\n      maxPrice: price.maxPrice != null ? price.maxPrice : '',\n      discountedSharePct: disc.discountedSharePct != null ? disc.discountedSharePct : '',\n      avgDiscountPct: disc.avgDiscountPct != null ? disc.avgDiscountPct : '',\n      maxDiscountPct: disc.maxDiscountPct != null ? disc.maxDiscountPct : '',\n      soldOutSharePct: avail.soldOutSharePct != null ? avail.soldOutSharePct : '',\n      latestUpdatedAt: rec.latestUpdatedAt || '',\n      techStack: tech.join(', '),\n      businessEmails: emails.join(', '),\n      socialLinks: socials.join('\\n'),\n      signals: activeSignals.join(', '),\n      storeUrl: r.url || (s.domain ? 'https://' + s.domain : ''),\n      notes: notes.join(' '),\n      fetchedAt,\n      runId,\n    },\n  };\n});\n"
       },
       "id": "c5a1e000-0002-4b20-9c20-000000000004",
       "name": "Clean fields",
@@ -195,7 +201,9 @@
             "Domain": "={{ $json.domain }}",
             "Status": "={{ $json.status }}",
             "Store name": "={{ $json.storeName }}",
-            "Currency": "={{ $json.currency }}",
+            "Presentment currency": "={{ $json.presentmentCurrency || '' }}",
+            "Base currency": "={{ $json.baseCurrency || '' }}",
+            "Request region": "={{ $json.requestRegion || '' }}",
             "Products analyzed": "={{ $json.productsAnalyzed }}",
             "Catalog size": "={{ $json.catalogSize }}",
             "New (30d)": "={{ $json.newLast30Days }}",
@@ -215,7 +223,8 @@
             "Signals": "={{ $json.signals }}",
             "Store URL": "={{ $json.storeUrl }}",
             "Error / notes": "={{ $json.notes }}",
-            "Last checked": "={{ $json.checkedAt }}"
+            "fetched_at": "={{ $json.fetchedAt }}",
+            "run_id": "={{ $json.runId }}"
           },
           "matchingColumns": [
             "Domain"
@@ -252,8 +261,28 @@
               "removed": false
             },
             {
-              "id": "Currency",
-              "displayName": "Currency",
+              "id": "Presentment currency",
+              "displayName": "Presentment currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Base currency",
+              "displayName": "Base currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "Request region",
+              "displayName": "Request region",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -452,8 +481,18 @@
               "removed": false
             },
             {
-              "id": "Last checked",
-              "displayName": "Last checked",
+              "id": "fetched_at",
+              "displayName": "fetched_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "run_id",
+              "displayName": "run_id",
               "required": false,
               "defaultMatch": false,
               "display": true,

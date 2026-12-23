@@ -16,7 +16,9 @@ pricing-and-changelog watchtower:
   (no API key).
 - **`n8n-saas-monitor-workflow.json`** — n8n. **Manual / Schedule / Webhook** trigger → Config →
   Read previous hashes (Google Sheets) → Prepare targets → HTTP Request (one call per domain) →
-  Clean fields + change detection → Google Sheets → **Slack digest**.
+  Clean fields + change detection → Google Sheets → **Slack digest**. Splits `Last good ... hash`
+  (complete runs only) from `Last run status` / `Last run at` / `Last error` (every run), and adds
+  `fetched_at` + `run_id` to each row.
 
 No code, no browser, no server. It reads **public, keyless pages only** — the homepage, an
 auto-discovered pricing page, an auto-discovered changelog page with its RSS/Atom feed, and
@@ -41,23 +43,41 @@ Pro $25 · Team $599 · Enterprise custom) is in the comparison column.
 | Column | Example (`linear.app`) | Meaning |
 | --- | --- | --- |
 | Domain | `linear.app` | What you typed in column A (`https://supabase.com/pricing` is trimmed to the host for the call; the typed text stays in column A) |
-| Status | OK | `OK`, `OK (changed)`, `OK (partial)`, `OK (partial, changed)`, `OK (free sample)` or `Error: <code>` |
+| Status (n8n: Last run status) | OK | `OK`, `OK (changed)`, `OK (partial)`, `OK (partial, changed)`, `OK (free sample)` or `Error: <code>` |
 | Site title | Linear – Plan, build, and review software | Homepage `<title>` |
 | Pricing page | https://linear.app/pricing | Auto-discovered pricing page (`paths.pricing` → `/pricing` → `/plans` → `/price` → homepage pricing link) |
 | Plan count | 4 | Number of extracted plan tiers |
 | Pricing tiers | Free $0 · Basic $10 (per user/month, annual) · Business $16 (per user/month, annual) · Enterprise custom (annual_only) | Name + price + period / billing note per tier (Supabase: Free $ 0 · Pro $ 25 · Team $ 599 (/ month) · Enterprise custom) |
 | Billing hints | annual | `monthly` / `annual` hints found on the page (+ `annual discount: …` when mentioned) |
-| Pricing hash | `ea8dd41a87…8540` (64 hex) | **`pricingHash`** = SHA-256 of the canonical pricing signal (currencies, billing hints, plans: name, price, currency, period, custom). Stable across marketing copy changes; changes when a tier or price changes. **This cell is the stored state** |
+| Pricing hash (n8n: Last good pricing hash) | `ea8dd41a87…8540` (64 hex) | **`pricingHash`** = SHA-256 of the canonical pricing signal (currencies, billing hints, plans: name, price, currency, period, custom). Stable across marketing copy changes; changes when a tier or price changes. **This cell is the stored state** — the n8n workflow compares against it and replaces it only on a complete, error-free run |
 | Pricing changed | Baseline / No / Yes / n/a | `Baseline` on the first run (no stored hash yet); afterwards the API's `pricing.changed` (true = the fresh hash differs from the stored one) |
 | Changelog page | https://linear.app/changelog | Auto-discovered changelog page (`paths.changelog` → `/changelog` → `/releases` → `/updates` → `/blog/changelog` → `/whats-new` → homepage link) |
 | Feed / source | RSS · https://linear.app/rss/changelog.xml | Feed format (`RSS` / `ATOM` / `HTML` fallback) and the feed URL |
 | Latest release | 2026-12-17 | `latestReleaseDate` (UTC date) — or the date of the newest item |
 | Latest changelog | The place where your team builds (2026-12-17) | Title of the newest changelog entry |
-| Changelog hash | `0b66230c5a…1215` (64 hex) | **`changelogHash`** = SHA-256 of the latest changelog items (title, date, url). Changes when a new entry appears or the top entries change. **This cell is the stored state** |
+| Changelog hash (n8n: Last good changelog hash) | `0b66230c5a…1215` (64 hex) | **`changelogHash`** = SHA-256 of the latest changelog items (title, date, url). Changes when a new entry appears or the top entries change. **This cell is the stored state** — the n8n workflow compares against it and replaces it only on a complete, error-free run |
 | Changelog changed | Baseline / No / Yes / n/a | `Baseline` on the first run; afterwards the API's `changelog.changed` |
 | llms.txt | Yes · 4 section(s) · 186 link(s) · 18,253 bytes | `/llms.txt` presence + section / link / byte counts (an LLM / AI-agent readiness signal) |
 | Notes | *(empty)* | Warnings, partial-response notice, "pricing page not found", baseline note |
-| Last checked | 2026-12-22 02:55 | When the row was refreshed (your sheet's time zone) |
+| Last checked | 2026-12-22 02:55 | When the row was refreshed (your sheet's time zone). The n8n workflow stores this as `Last run at` (UTC ISO) and also writes `fetched_at` and `run_id` |
+
+**n8n workflow state columns (21 columns, A:U)**
+
+The n8n workflow splits the stored state from the latest run:
+
+- `Last good pricing hash` / `Last good changelog hash` — replaced **only** by a complete, error-free
+  response (`ok: true`, `complete !== false`, no `error`). Change detection always compares the
+  fresh hash against the last good hash.
+- `Last run status`, `Last run at`, `Last error` — rewritten on **every** run, including
+  `Error: <code>` and `OK (partial)`.
+- An `Error:` or `OK (partial)` run keeps the previous hashes, snapshot and change flags; only the
+  run columns (plus `fetched_at` / `run_id`) change, so a partial fetch can never make the next
+  complete fetch look like a price change.
+- `fetched_at` (UTC ISO time the response was processed) and `run_id` (one id shared by all rows
+  of the same execution) tell you which rows came from the same batch.
+
+The Google Sheets (Apps Script) template keeps the original 18-column layout without these extra
+state columns.
 
 The templates also write three helper tabs:
 
@@ -84,8 +104,10 @@ The templates also write three helper tabs:
    `previousChangelogHash`. The API compares and returns `pricing.changed` / `changelog.changed`
    (`true` = differs). The flags become `Yes` / `No`, the row's hashes are updated to the new
    snapshot, and every `Yes` is appended to **Changes** (old → new hash + summary) and to Slack.
-3. If a call fails, the previous hashes are kept in the row, so the next successful run still
-   compares against the last good snapshot.
+3. If a call fails or comes back partial (`OK (partial)`), the n8n workflow keeps the last good
+   hashes, snapshot and change flags and only updates `Last run status` / `Last run at` /
+   `Last error`; the next complete run still compares against the last good snapshot. (The Apps
+   Script template keeps the previous hashes on a failed call the same way.)
 
 > **Keep `maxChangelogItems` the same between runs.** `changelogHash` is computed over the returned
 > items, so asking for 3 items on one run and 5 on the next changes the hash and shows a false
@@ -214,6 +236,9 @@ The webhook URL is a secret — leave B10 empty on spreadsheets you share, or us
 options) → Read previous hashes (Google Sheets) → Prepare targets → HTTP Request (SaaS Monitor,
 one call per domain) → Clean fields + change detection → Google Sheets (Domains, append-or-update)
 → Slack digest**.
+The workflow compares every response against the stored **last good** hash. A failed call or an
+`OK (partial)` response keeps the last good hashes (and the last good snapshot) and only refreshes
+`Last run status`, `Last run at` and `Last error`.
 
 1. In n8n: **Workflows → Import from File** → choose `n8n-saas-monitor-workflow.json`.
 2. **API key credential** — create a **Header Auth** credential named `RapidAPI key`:
@@ -225,16 +250,18 @@ one call per domain) → Clean fields + change detection → Google Sheets (Doma
 
    Then pick it in the **SaaS Monitor** HTTP Request node (the import leaves a placeholder).
 3. **Google Sheets** — in your spreadsheet create a tab named **Domains** and paste this header
-   row into row 1 (the same 18 columns the Apps Script writes):
+   row into row 1 (21 columns, A:U — the n8n layout):
 
    ```text
-   Domain	Status	Site title	Pricing page	Plan count	Pricing tiers	Billing hints	Pricing hash	Pricing changed	Changelog page	Feed / source	Latest release	Latest changelog	Changelog hash	Changelog changed	llms.txt	Notes	Last checked
+   Domain	Last run status	Site title	Pricing page	Plan count	Pricing tiers	Billing hints	Last good pricing hash	Pricing changed	Changelog page	Feed / source	Latest release	Latest changelog	Last good changelog hash	Changelog changed	llms.txt	Notes	Last error	Last run at	fetched_at	run_id
    ```
 
    Open **Read previous hashes** and **Save to Google Sheets**, pick the same spreadsheet (and your
    Google Sheets credential), and confirm the tab is `Domains`. **Save to Google Sheets** is
    *Append or Update* matched on **Domain**, so daily runs refresh the same rows. **Read previous
-   hashes** reads the stored `Pricing hash` / `Changelog hash` cells so the next call can compare.
+   hashes** reads the stored `Last good pricing hash` / `Last good changelog hash` cells so the next
+   call can compare against the last good snapshot (it also falls back to the older `Pricing hash` /
+   `Changelog hash` column names if you are updating a sheet from the first version).
 4. **Domains** — open **Config (edit domains here)** and edit `domains`, comma-separated:
    `linear.app,supabase.com`. **One API call runs per domain** (the HTTP node fans out over the
    items), so a longer list just works — each domain is one metered call. The same node holds
@@ -267,9 +294,12 @@ one call per domain) → Clean fields + change detection → Google Sheets (Doma
 
 **Note:** the workflow sends one HTTP request per domain. The HTTP node is set to *Never Error*
 and **Clean fields** converts a failed call (e.g. 401 invalid key, 429 quota, 400 `blocked_host`,
-a plain-text `error code: 502`) into an `Error` row, so Slack tells you what went wrong instead of
-silently posting nothing. A failed row is written with empty hashes; if you want to keep the
-previous hash on failure, leave the row as-is — the next successful run re-baselines that domain.
+a plain-text `error code: 502`) into an `Error: <code>` row, so Slack tells you what went wrong
+instead of silently posting nothing. A failed or partial row **never overwrites the last good
+hashes** (or the last good snapshot): only `Last run status`, `Last run at` and `Last error` (plus
+`fetched_at` / `run_id`) are refreshed, and the next complete run still compares against the last
+good hash. `Last good pricing hash` / `Last good changelog hash` are replaced only when the
+response is complete (`complete !== false`) and error-free.
 
 ---
 

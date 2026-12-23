@@ -24,7 +24,7 @@ No code, no browser, no server. Every row is one public Shopify store.
 | Column | Example (`www.tentree.com`) | Meaning |
 | --- | --- | --- |
 | Store name | Tentree | Store title |
-| Currency | USD | Presentment currency of the returned prices for your request region (`baseCurrency` is the store's own currency) |
+| Currency (n8n: Presentment currency) | USD | Presentment currency of the returned prices for your request region (`baseCurrency` is the store's own currency). The n8n workflow stores `Presentment currency`, `Base currency` and `Request region` right next to each other |
 | Products analyzed | 5 | Products sampled from `/products.json` page 1 (`maxProducts`, 1–250; the free sample uses 5) |
 | Catalog size | 1693 | Published product count the store itself reports (`/meta.json`) |
 | New (30d) / Updated (30d) | 0 / 5 | Products created / updated in the last 30 days |
@@ -39,6 +39,15 @@ No code, no browser, no server. Every row is one public Shopify store.
 | Signals | recently active, email marketing stack, reviews app | `discountHeavy`, `soldOutPressure`, `recentlyActive`, `hasEmailMarketingStack`, `hasPaidAdPixels`, `hasReviewsApp` |
 | Store URL | https://www.tentree.com | Storefront |
 | Status / Error | OK · OK (partial) · Error: not_shopify | Per-store outcome |
+
+> **n8n workflow columns (27 columns).** The n8n workflow stores the **presentment currency**,
+> **base currency** and **request region** next to the prices, so a Shopify Markets localisation
+> change (e.g. the same store returning USD one run and KRW the next) is not mistaken for a price
+> move. `Request region` is the API's own value when the response returns one, otherwise the
+> Config `requestRegion` label (e.g. `KR`), otherwise blank. Every row also carries `fetched_at`
+> (UTC ISO time the response was processed) and `run_id` (one id shared by all rows of the same
+> execution) so rows from the same batch can be traced. The Apps Script template keeps the
+> original `Currency` and `Last checked` column names.
 
 The Google Sheets template also writes an optional **Products** sheet (title, price range,
 compare-at price, discount %, stock, variants, vendor, type, updated/created dates, URL).
@@ -114,8 +123,10 @@ menu → **Assign script** → `runShopifySpy`. Click the button to run.
 - **One API call = up to 5 domains**, so the free 100 calls/month covers up to **500 stores**.
 - **Prices are in the store's presentment currency for the request region.** Shopify Markets can
   localize prices per country (the API node is in Korea, so e.g. `kith.com` returns KRW prices
-  while its base currency is USD). Check the **Currency** column; the **Error / notes** column
-  says when prices are localized and what the store's base currency is.
+  while its base currency is USD). Check the **Currency** column (n8n: **Presentment currency** +
+  **Request region**); the **Error / notes** column says when prices are localized and what the
+  store's base currency is. Before treating a price difference between two n8n runs as a real price
+  move, check that **Presentment currency** and **Request region** are the same on both rows.
 - **Status `OK (partial)`** means the API answered within its ~24-second budget but set
   `complete=false` (a store failed or the budget was reached). Retry later or lower
   **Max products**.
@@ -133,7 +144,8 @@ menu → **Assign script** → `runShopifySpy`. Click the button to run.
 
 [`n8n-shopify-spy-workflow.json`](n8n-shopify-spy-workflow.json) runs:
 **Schedule Trigger → Config (domains) → HTTP Request (Shopify Store Spy) → Clean fields →
-Google Sheets (one row per store) → Slack digest**.
+Google Sheets (one row per store) → Slack digest**. Every row records the presentment currency,
+base currency, request region, `fetched_at` and `run_id`.
 
 1. In n8n: **Workflows → Import from File** → choose `n8n-shopify-spy-workflow.json`.
 2. **API key credential** — create a **Header Auth** credential named `RapidAPI key`:
@@ -148,7 +160,7 @@ Google Sheets (one row per store) → Slack digest**.
    row into row 1:
 
    ```text
-   Domain	Status	Store name	Currency	Products analyzed	Catalog size	New (30d)	Updated (30d)	Avg price	Median price	Min price	Max price	Discounted %	Avg discount %	Max discount %	Sold out %	Latest product update (UTC)	Tech stack (apps & pixels)	Business emails	Social links	Signals	Store URL	Error / notes	Last checked
+   Domain	Status	Store name	Presentment currency	Base currency	Request region	Products analyzed	Catalog size	New (30d)	Updated (30d)	Avg price	Median price	Min price	Max price	Discounted %	Avg discount %	Max discount %	Sold out %	Latest product update (UTC)	Tech stack (apps & pixels)	Business emails	Social links	Signals	Store URL	Error / notes	fetched_at	run_id
    ```
 
    Open **Save to Google Sheets**, pick the spreadsheet (and your Google Sheets credential), and
@@ -157,8 +169,9 @@ Google Sheets (one row per store) → Slack digest**.
 4. **Domains** — open **Config (edit domains here)** and edit `domains`, comma-separated:
    `www.allbirds.com,kith.com`. One API call analyzes up to 5 stores. For a longer list, copy the
    Config + HTTP Request nodes with the next 5 domains (or use the Google Sheets template, which
-   batches automatically). `maxProducts`, `includeTechStack`, `includeContacts`, `includeCollections`
-   and `sortBy` are in the same node.
+   batches automatically). `maxProducts`, `includeTechStack`, `includeContacts`, `includeCollections`,
+   `sortBy` and `requestRegion` (optional label, e.g. `KR` — stored as the request region when the
+   API response does not include one) are in the same node.
 5. **Slack (optional)** — open **Post digest to Slack**, pick your channel and Slack credential.
    Not using Slack? Right-click the node → **Deactivate** — the Google Sheets node runs before it,
    so rows are still saved.
@@ -292,7 +305,7 @@ curl -s 'https://prod.api.market/api/v1/smart-data-api/shopify-store-spy-api/v1/
 | `Rate limit or monthly quota reached (HTTP 429)` | You used the plan's monthly calls (free = 100). Wait for the reset or upgrade |
 | `Error: not_shopify` | The domain is not a Shopify store, or it closed `/products.json` |
 | `OK (partial)` | `complete=false` — lower **Max products** or retry later |
-| Prices look too big / wrong currency | Shopify Markets localized prices to your region. Compare **Currency** with the base currency mentioned in **Error / notes** |
+| Prices look too big / wrong currency | Shopify Markets localized prices to your region. Compare **Presentment currency** / **Request region** (n8n) or **Currency** (Apps Script) with the base currency mentioned in **Error / notes** |
 | Google Sheets: menu missing | Reload the spreadsheet tab after saving the script (the menu is added `onOpen`) |
 | n8n: Google Sheets node complains about columns | The `Stores` tab is missing the header row, or the tab name isn't `Stores` — paste the header row from step 3 above |
 | n8n: Slack error | Pick a Slack credential + channel, or deactivate the **Post digest to Slack** node |

@@ -49,7 +49,7 @@ Values below are from a real `/v1/ats-jobs/sample` response (2026-12-21 UTC) —
 | Recruiting emails | *(empty)* | **PII-filtered**: only role-based recruiting inboxes (`careers@`, `jobs@`, `recruiting@`, `talent@`, `hiring@`, `hr@`, `people@`) on non-free-mail domains |
 | Board URL | https://job-boards.greenhouse.io/stripe | Public job board |
 | Error / notes | *(empty)* | Per-board error message / warnings / partial-response note |
-| Last checked | 2026-12-22 00:40 | When the row was refreshed (your sheet's time zone) |
+| Last checked | 2026-12-22 00:40 | When the row was refreshed (your sheet's time zone). The n8n workflow stores this as `fetched_at` (UTC ISO) and adds `run_id` (one id shared by all rows of the same execution) |
 
 The Google Sheets template also writes an optional **Jobs** sheet (company board, company, ATS,
 title, normalized department, board department, location, remote, workplace, posted/updated dates,
@@ -171,7 +171,8 @@ menu → **Assign script** → `runAtsSignals`. Click the button to run.
 
 [`n8n-ats-signals-workflow.json`](n8n-ats-signals-workflow.json) runs:
 **Schedule Trigger → Config (companies) → HTTP Request (ATS Job Signals) → Clean fields →
-Google Sheets (one row per company) → Slack digest**.
+Google Sheets (one row per company) → Slack digest**. Every row records `fetched_at` (UTC ISO) and
+`run_id` (one id shared by all rows of the same execution).
 
 1. In n8n: **Workflows → Import from File** → choose `n8n-ats-signals-workflow.json`.
 2. **API key credential** — create a **Header Auth** credential named `RapidAPI key`:
@@ -186,7 +187,7 @@ Google Sheets (one row per company) → Slack digest**.
    row into row 1:
 
    ```text
-   Company board	Status	Company name	ATS	Total openings	Matched openings	New (7d)	New (30d)	7d share %	Posting rate (7d/day)	Prior 23d/day	Remote openings	Remote %	Top department	Workplace mix	Department breakdown	Hiring velocity	Signals	Recruiting emails	Board URL	Error / notes	Last checked
+   Company board	Status	Company name	ATS	Total openings	Matched openings	New (7d)	New (30d)	7d share %	Posting rate (7d/day)	Prior 23d/day	Remote openings	Remote %	Top department	Workplace mix	Department breakdown	Hiring velocity	Signals	Recruiting emails	Board URL	Error / notes	fetched_at	run_id
    ```
 
    Open **Save to Google Sheets**, pick the spreadsheet (and your Google Sheets credential), and
