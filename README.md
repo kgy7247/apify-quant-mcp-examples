@@ -33,7 +33,8 @@ strategy loop, n8n, Claude Desktop, Cursor, or any other MCP client.
   Monitor (`saas-monitor-api`) and AI Agent Web Reader (`web-reader-api`) — all Live (approved
   through 2026-12-24). B2B Domain Enrichment (`b2b-domain-enrich-api`) is still in review.
 - **AgentCent x402, 14 paid endpoints:** `https://hub.celldc.top/apps/x402-router` (catalog of
-  50+ verified services; our 14 endpoints registered as `verified`, 100/100) and the MCP servers
+  272 services, 244 verified, 54 origins as of 2026-12-28; our 14 endpoints registered as
+  `verified`, 100/100) and the MCP servers
   `x402-router-mcp@0.1.7` (`npx -y x402-router-mcp`, listed in
   [MobinX/awesome-mcp-list](https://github.com/MobinX/awesome-mcp-list#-search)) and
   `x402-arcade-mcp@0.1.1` (`npx -y x402-arcade-mcp`, the 402 ARCADE game MCP).
@@ -173,7 +174,8 @@ partial result cut at the 24-second budget, shown with `warnings`.
 **2. AgentCent x402 — pay-per-call USDC on Base**
 
 - Router / catalog: **[hub.celldc.top/apps/x402-router](https://hub.celldc.top/apps/x402-router)** —
-  50+ verified services across 7 categories; our 14 endpoints are registered as `verified` (100/100).
+  272 services (244 verified, 54 origins) across 33 categories as of 2026-12-28; our 14 endpoints
+  are registered as `verified` (100/100).
 - Discovery document (free): `https://hub.celldc.top/apps/smart-data-api/.well-known/x402`
 - Each endpoint answers an unpaid request with **HTTP 402** and a base64 `PAYMENT-REQUIRED` header
   carrying the x402 v2 terms (`exact`, `eip155:8453`, USDC, amount, `payTo`). Send the signed
@@ -617,7 +619,7 @@ They are part of the data, not anyone's private information.
 
 - **Liquidation history is short.** Neither OKX nor Gate.io serves a 24-hour liquidation archive, so
   Actor 5 reports `coverageMinutes` on every row and `liquidationUsdPerHour` so symbols with
-  different windows stay comparable. Smart Data API v1.8.3 / Apify Actor 5 build 1.0.9 also add
+  different windows stay comparable. Smart Data API v1.8.3 / Apify Actor 5 build 1.0.10 also add
   `liquidationPctOfOpenInterest`, `longLiquidationPctOfOpenInterest` and
   `shortLiquidationPctOfOpenInterest` (liquidation USD ÷ open interest × 100, 4 decimals, `null`
   when open interest is missing) to `liquidation_summary`, `exchange_liquidation` and the
