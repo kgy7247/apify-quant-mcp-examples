@@ -28,7 +28,7 @@ auto-discovered pricing page, an auto-discovered changelog page with its RSS/Ato
 > **100 calls/month**, and **one call monitors one domain**. You can also call the public hub
 > directly with no key at all (the **Direct** option). A free sample endpoint needs no key:
 > `https://hub.celldc.top/apps/smart-data-api/v1/saas-monitor/sample` (fixed domain `linear.app`).
-> The feature shipped in Smart Data API **v1.7.0** (the live hub now reports `version: 1.8.0`);
+> The feature shipped in Smart Data API **v1.7.0** (the live hub reports `version: 1.8.3`);
 > it is also **Apify Actor 16** (private queue) and the x402 alias `/x402/saas-monitor`
 > ($0.01 USDC on Base).
 

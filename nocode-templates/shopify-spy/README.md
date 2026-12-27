@@ -133,6 +133,16 @@ menu → **Assign script** → `runShopifySpy`. Click the button to run.
 - **Status `Error: not_shopify`** — the domain is not a Shopify store (or its product catalog is
   closed). Other per-store codes: `storefront_protected`, `rate_limited`, `timeout`,
   `deadline_exceeded`, `blocked_host`.
+- **A 429 is reported honestly (v1.8.3).** When Shopify answers `/products.json` with HTTP 429
+  (storefront rate limit for the API's egress IP), the store is **not** called non-Shopify: the
+  result comes back `ok: false`, `isShopify: null`, `error.code: "rate_limited"`, with
+  `error.retryAfterSec` and `error.attempts` (plus `error.egressCooldown: true` when the
+  process-wide cooldown was hit). The top level then also carries `rateLimited: true` (and
+  `retryAfterSec` when the store sent `Retry-After`), `complete` is `false`, and the warning
+  reads `<domain>: rate_limited — /products.json answered HTTP 429 (Storefront rate limit for this egress IP — the store is not confirmed non-Shopify)`.
+  Retries honour `Retry-After` inside the ~24 s budget, `/products.json` calls are paced and paused
+  process-wide during a 429 cooldown, and only a 404 or a non-JSON 200 is reported as
+  `not_shopify` (`isShopify: false`).
 - **Sharing:** if other people can edit the spreadsheet, don't leave the key in B2 — use
   **🔑 Save API key privately…** and leave B2 empty.
 - **Clearing:** menu → *Clear results* empties the result columns and Products rows but keeps
@@ -233,7 +243,7 @@ curl -s 'https://prod.api.market/api/v1/smart-data-api/shopify-store-spy-api/v1/
   -H 'x-api-market-key: YOUR_API_MARKET_KEY'
 ```
 
-**Response (trimmed from a real `/v1/shopify-spy/sample` response — for multi-store calls read `results[]`):**
+**Response (trimmed from a real `/v1/shopify-spy/sample` response captured on v1.5.0 — for multi-store calls read `results[]`; the live hub now reports `"version": "1.8.3"`):**
 
 ```json
 {
@@ -293,7 +303,8 @@ curl -s 'https://prod.api.market/api/v1/smart-data-api/shopify-store-spy-api/v1/
   `401` invalid API key (marketplace gateway), `429` rate limit / monthly quota,
   `500` / `503` upstream unavailable. Per-store errors appear inside `results[].error`
   (`not_shopify`, `storefront_protected`, `rate_limited`, `timeout`, `deadline_exceeded`,
-  `blocked_host`, …) with `ok: false`.
+  `blocked_host`, …) with `ok: false`. A per-store `rate_limited` (HTTP 429 from `/products.json`)
+  never sets `isShopify: false` — it stays `null`, and the top level adds `rateLimited: true`
 
 ---
 

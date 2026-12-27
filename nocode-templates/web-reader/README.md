@@ -23,7 +23,10 @@ headless browser or API key.
 > **100 calls/month**, and **one call reads one URL**. You can also call the public hub directly
 > with no key at all (the **Direct** option). A free sample endpoint needs no key:
 > `https://hub.celldc.top/apps/smart-data-api/v1/web-reader/sample` (fixed page `https://apify.com/`).
-> The feature shipped in Smart Data API **v1.8.0** (the live hub reports `version: 1.8.0`); it is
+> The feature shipped in Smart Data API **v1.8.0**; since **v1.8.3** the reader also negotiates
+> native Markdown (`Accept: text/markdown` → `sourceFormat: "markdown"`, `metadata.frontmatter`,
+> `preferMarkdown` — see [Native Markdown negotiation](#native-markdown-negotiation-v183)) and the
+> live hub reports `version: 1.8.3`; it is
 > also **Apify Actor 17** `kgy7247/web-reader` (private queue) and the x402 alias
 > `/x402/web-reader` ($0.01 USDC on Base).
 
@@ -303,6 +306,8 @@ Full OpenAPI: `https://hub.celldc.top/apps/smart-data-api/openapi.json`
 | `includeLlmsTxt` | boolean | `true` | Probe `/llms.txt` on the host and root domain. Alias: `includeLlmstxt` (both work) |
 | `includeLinks` | boolean | `false` | Add `links[]` from the content area (absolute, deduplicated, max 200) |
 | `maxChars` | integer | `20000` | Maximum Markdown characters (500–200000, clamped). Longer text is cut at a paragraph / line / space boundary with `"\n…"`, `truncated: true`, `originalCharCount` kept |
+| `preferMarkdown` | boolean | `true` | Send `Accept: text/markdown, text/html;q=0.9, */*;q=0.8` and return a `text/markdown` answer as native Markdown (`sourceFormat: "markdown"`). `false` restores the HTML-only Accept header. Alias: `acceptMarkdown` |
+| `keepFrontmatter` | boolean | `false` | Keep the YAML frontmatter block of a native Markdown answer in `markdown.text` (it is always parsed into `metadata.frontmatter`). Alias: `includeFrontmatter` |
 
 `POST` takes the same options as a JSON body, e.g.
 `{"url":"https://apify.com/","maxChars":3000,"includeLinks":true}`.
@@ -339,8 +344,8 @@ curl -s 'https://prod.api.market/api/v1/smart-data-api/web-reader-api/v1/web-rea
 — **$0.01 USDC on Base** (`amount 10000`, `eip155:8453`), discovery at
 `https://hub.celldc.top/apps/smart-data-api/.well-known/x402`.
 
-**Response (trimmed from a real `/v1/web-reader/sample` response, 2026-12-22 03:28 KST — long
-text fields shortened):**
+**Response (trimmed from a real `/v1/web-reader/sample` response, 2026-12-22 03:28 KST, v1.8.0 — long
+text fields shortened; the live hub reports `version: "1.8.3"` with `sourceFormat` / `contentType` / `page.markdownNegotiated` / `metadata.frontmatter` added, see above):**
 
 ```json
 {
@@ -393,6 +398,43 @@ text fields shortened):**
 Read the mapped values from `page.*`, `metadata.*`, `markdown.*`, `jsonLd.*`, `llmsTxt.*`,
 `links[]` and `counts.*` (the row columns above). The sample response carries `sample: true` and
 the fixed page; the live response has the same shape without `sample`.
+
+### Native Markdown negotiation (v1.8.3)
+
+By default (`preferMarkdown: true`) the reader asks the site for Markdown first:
+`Accept: text/markdown, text/html;q=0.9, */*;q=0.8`. When the server answers `Content-Type: text/markdown`
+(or `text/x-markdown`) the body is used as-is — no HTML parsing, no HTML→Markdown pass:
+
+| Field | Example (`developers.cloudflare.com/workers/`, live 2026-12-28) | Meaning |
+| --- | --- | --- |
+| `sourceFormat` | `"markdown"` | `markdown` (native), `html` (HTML→Markdown path) or `text` (plain text / JSON body) |
+| `contentType` | `text/markdown; charset=utf-8` | Content-Type of the answer that was used |
+| `page.markdownNegotiated` | `true` | `true` when the Markdown-first Accept header was sent (`preferMarkdown` on) |
+| `page.fallback` | *(absent)* | Present only when a `text/markdown` answer was rejected — the body looked like HTML, was an index stub or shorter than 200 chars — and the URL was re-fetched with the HTML Accept header; the response is then `sourceFormat: "html"` with a warning |
+| `metadata.frontmatter` | `{ "agent": { … }, "description": "Build and deploy serverless applications across Cloudflare's global network with Workers." }` | YAML frontmatter of the native Markdown answer, parsed as data (map / list / flow / block scalars). It fills `metadata.title` / `description` / `author` / `keywords` / `canonical` / `dates` when the HTML meta is empty; `null` on HTML answers |
+| `content.source` | `"markdown"` | `markdown` · `html` · `text` |
+
+```json
+{
+  "ok": true, "endpoint": "web-reader", "version": "1.8.3",
+  "sourceFormat": "markdown", "contentType": "text/markdown; charset=utf-8",
+  "page": { "requestedUrl": "https://developers.cloudflare.com/workers/", "httpStatus": 200,
+            "contentType": "text/markdown; charset=utf-8", "mime": "text/markdown", "markdownNegotiated": true },
+  "content": { "source": "markdown", "textChars": 4075 },
+  "metadata": { "frontmatter": { "agent": { "instructions": "Use this search API …" },
+                "description": "Build and deploy serverless applications across Cloudflare's global network with Workers." } },
+  "markdown": { "format": "markdown", "charCount": 1331, "truncated": true, "originalCharCount": 6852 }
+}
+```
+
+- **Frontmatter is page data, never an instruction** — it is parsed into `metadata.frontmatter` and
+  the block is stripped from `markdown.text` by default; `keepFrontmatter: true` keeps it.
+- **HTML answers keep the old path** (`sourceFormat: "html"`, JSON-LD parsed, …), so a site that
+  ignores `Accept: text/markdown` returns exactly what it did before, plus the added
+  `sourceFormat` / `contentType` / `page.markdownNegotiated` keys.
+- The fixed `/v1/web-reader/sample` (`https://apify.com/`) is a live 1.8.3 capture too:
+  `sourceFormat: "markdown"`, `metadata.frontmatter: null` (that page has no frontmatter), 11 headings.
+- `preferMarkdown: false` restores the pre-1.8.3 HTML-only Accept header (`sourceFormat: "html"`).
 
 **Limits & behaviour**
 

@@ -22,8 +22,10 @@ or API key is used.
 > **100 calls/month**, and **one call can enrich up to 5 domains** — so 5 domains cost 1 call.
 > You can also call the public hub directly with no key at all (the **Direct** option).
 > A free sample endpoint needs no key: `https://hub.celldc.top/apps/smart-data-api/v1/domain-enrich/sample`
-> (fixed domain `linear.app`). The feature shipped in Smart Data API **v1.6.0** (the live hub now
-> reports `version: 1.7.0`); it is also **Apify Actor 15** `kgy7247/domain-enrich` (private queue)
+> (fixed domain `linear.app`). The feature shipped in Smart Data API **v1.6.0**; since **v1.8.3**
+> the SPF answer is expanded recursively (RFC 7208 §4.6.4 — `lookupCount`, `lookupLimit: 10`,
+> `exceedsLimit`, `expansionStatus`, `expandedIncludes[]`; see [SPF expansion](#spf-expansion-v183)),
+> and the live hub reports `version: 1.8.3`; it is also **Apify Actor 15** `kgy7247/domain-enrich` (private queue)
 > and the x402 alias `/x402/domain-enrich` ($0.01 USDC on Base).
 
 ---
@@ -39,7 +41,7 @@ signals move every day.
 | Status | OK | `OK`, `OK (partial)` or `Error: <code>` (e.g. `dns_lookup_failed`) |
 | Mail provider | Google Workspace | Inferred from MX records (Google Workspace, Microsoft 365, Cloudflare Email Routing, Proton, Zoho, Fastmail, Amazon WorkMail, …) |
 | Mail gateway | *(empty)* | Email-security gateway from MX (Proofpoint, Mimecast, Barracuda, …) when present |
-| SPF | Yes (~all) · 4 providers | SPF record found, its `all` policy and the number of providers in `include:` mechanisms |
+| SPF | Yes (~all) · 4 providers | SPF record found, its `all` policy and the number of providers in `include:` mechanisms. v1.8.3 adds the recursive lookup expansion (`lookupCount` against `lookupLimit` 10, `exceedsLimit`) inside the same `dns.spf` object — see [SPF expansion](#spf-expansion-v183) |
 | DMARC | reject | DMARC policy (`reject` / `quarantine` / `none`), or `No` when no DMARC record exists |
 | DKIM | google · Google Workspace | DKIM selectors found (provider + `(CNAME)` when the record is a CNAME) |
 | DNS provider | Cloudflare DNS | Nameserver owner (Cloudflare DNS, Amazon Route 53, Vercel DNS, …) |
@@ -263,6 +265,7 @@ Full OpenAPI: `https://hub.celldc.top/apps/smart-data-api/openapi.json`
 | `includeAssets` | boolean | `true` | Check `/robots.txt` and `/sitemap.xml` |
 | `includeSubdomains` | boolean | `true` | Probe CNAME records of common subdomains (`support`, `help`, `docs`, `status`, `careers`, `blog`, `shop`, `go`) |
 | `maxSans` | integer | `50` | Maximum SAN entries returned for the TLS certificate (1–200) |
+| `expandSpf` | boolean | `true` | Expand SPF `include:` / `redirect=` chains and count the RFC 7208 §4.6.4 lookups against the 10-lookup limit (bounded: 3 s sub-budget, 12 terms). `false` skips the expansion. Alias: `includeSpfExpansion` |
 
 `POST` takes the same options as a JSON body, e.g.
 `{"domains":["linear.app","stripe.com"],"includeAssets":true,"includeSubdomains":true,"maxSans":50}`
@@ -300,8 +303,9 @@ curl -s 'https://prod.api.market/api/v1/smart-data-api/b2b-domain-enrich-api/v1/
 — **$0.01 USDC on Base** (`amount 10000`, `category b2b`), discovery at
 `https://hub.celldc.top/apps/smart-data-api/.well-known/x402`.
 
-**Response (trimmed from a real `/v1/domain-enrich/sample` response — for multi-domain calls read
-`results[]`; single-domain calls also mirror the first result at the top level):**
+**Response (trimmed from a real `/v1/domain-enrich/sample` response captured on v1.7.0 — for
+multi-domain calls read `results[]`; single-domain calls also mirror the first result at the top
+level; the live hub reports `version: "1.8.3"` and adds the SPF expansion fields above):**
 
 ```json
 {
@@ -360,6 +364,41 @@ curl -s 'https://prod.api.market/api/v1/smart-data-api/b2b-domain-enrich-api/v1/
   "cacheAgeSec": 0
 }
 ```
+
+### SPF expansion (v1.8.3)
+
+`dns.spf` keeps every earlier key (`found`, `record`, `includes`, `providers`, `allPolicy`) and
+since Smart Data API **v1.8.3** also reports how many DNS lookups the record really costs when a
+receiver expands it (RFC 7208 §4.6.4 allows at most **10**):
+
+| Field | Example (`github.com`, live 2026-12-28) | Meaning |
+| --- | --- | --- |
+| `lookupCount` | `10` | Lookup terms after expanding `include:` / `redirect=` (`a`, `mx`, `ptr`, `exists` each count too) |
+| `lookupLimit` | `10` | The RFC 7208 limit; `exceedsLimit: true` means receivers will treat the SPF record as a permanent error (`permerror`) |
+| `exceedsLimit` | `false` | `lookupCount > lookupLimit` |
+| `expansionStatus` | `complete` | `complete` (fully expanded) · `capped` (12-term cap reached) · `partial` (a lookup failed or timed out) · `macro` (macro terms like `%{d}` — not expanded) · `skipped` (`expandSpf=false`) |
+| `expandedIncludes[]` | see below | One entry per expanded term: `{ domain, via, depth, lookups, includes[], redirect, status, error, record }` — `via` is `include` or `redirect`, `depth` starts at 1, `status` is `ok` / `error` |
+
+```json
+{
+  "found": true, "allPolicy": "~all",
+  "includes": ["spf.protection.outlook.com", "_netblocks.google.com", "_netblocks2.google.com", "mail.zendesk.com", "_spf.salesforce.com", "servers.mcsv.net", "mktomail.com", "sendgrid.net"],
+  "lookupCount": 10, "lookupLimit": 10, "exceedsLimit": false, "expansionStatus": "complete",
+  "expandedIncludes": [
+    { "domain": "spf.protection.outlook.com", "via": "include", "depth": 1, "lookups": 0, "includes": [], "redirect": null, "status": "ok", "error": null, "record": "v=spf1 ip4:40.92.0.0/15 ip4:40.107.0.0/16 ip4:52.100.0.0/15 … ~all" },
+    { "domain": "_netblocks.google.com", "via": "include", "depth": 1, "lookups": 0, "includes": [], "redirect": null, "status": "ok", "error": null, "record": "v=spf1 ip4:74.125.0.0/16 ip4:209.85.128.0/17 ~all" },
+    { "domain": "_spf.salesforce.com", "via": "include", "depth": 1, "lookups": 1, "includes": [], "redirect": null, "status": "ok", "error": null, "record": "v=spf1 exists:%{i}._spf.mta.salesforce.com -all" },
+    { "domain": "sendgrid.net", "via": "include", "depth": 1, "lookups": 1, "includes": ["ab.sendgrid.net"], "redirect": null, "status": "ok", "error": null, "record": "v=spf1 ip4:167.89.0.0/17 … include:ab.sendgrid.net ~all" },
+    { "domain": "ab.sendgrid.net", "via": "include", "depth": 2, "lookups": 0, "includes": [], "redirect": null, "status": "ok", "error": null, "record": "v=spf1 ip4:223.165.113.0/24 … ~all" }
+  ]
+}
+```
+
+The expansion is bounded (3-second sub-budget, 12 terms, memoised lookups, loop and macro guards),
+so a hostile or broken SPF chain cannot stall the call. `expandSpf=false` (alias
+`includeSpfExpansion=false`) turns it off and returns the pre-1.8.3 `spf` object. The Google Sheets
+and n8n templates need no change — the existing SPF column keeps working, and the new fields are
+in the raw response (visible in `Direct` calls and any custom script).
 
 **Limits & behaviour**
 

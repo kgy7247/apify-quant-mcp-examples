@@ -16,22 +16,27 @@ strategy loop, n8n, Claude Desktop, Cursor, or any other MCP client.
   `hyperliquid-whale-funding-scanner`, `dexscreener-momentum-rug-scanner`,
   `crypto-liquidation-cluster-scanner` — the market-data Actors are also on **RapidAPI** and
   pay-per-call **x402** (below; `naver-place-scraper` is live as the Naver Place RapidAPI product).
-- **RapidAPI, 7 products, Public/Live:** [Crypto Market & Whale Intelligence API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/crypto-market-whale-intelligence-api) ·
+- **RapidAPI, 9 products, Public/Live:** [Crypto Market & Whale Intelligence API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/crypto-market-whale-intelligence-api) ·
   [US Market, SEC & Macro Feed API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/us-market-sec-macro-feed-api) ·
   [Developer & Package Security API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/developer-package-security-api) ·
   [Naver Place Korea Local Data API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/naver-place-korea-local-data-api) ·
   [ATS Job Signals & Hiring Feed API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/ats-job-signals-hiring-feed-api) ·
   [Shopify Store Spy & E-commerce Intelligence API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/shopify-store-spy-e-commerce-intelligence-api) ·
-  [B2B Domain Enrichment & Tech-Stack Spy API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/b2b-domain-enrichment-tech-stack-spy-api1)
+  [B2B Domain Enrichment & Tech-Stack Spy API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/b2b-domain-enrichment-tech-stack-spy-api1) ·
+  [SaaS Pricing & Changelog Monitor API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/saas-pricing-changelog-monitor-api) ·
+  [AI Agent Web Reader & llms.txt Parser API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/ai-agent-web-reader-llms-txt-parser-api)
   — free tier 100 requests/month.
-- **API.market:** [US Market, SEC & Macro Feed API](https://api.market/store/smart-data-api/smart-data-api)
-  is **Live** (approved 2026-12-21) on the `smart-data-api` store; the other Smart Data API
-  products are on the same store (`api.market/store/smart-data-api`) — Shopify Store Spy
-  (`shopify-store-spy-api`), ATS Job Signals (`ats-job-signals-api`) and B2B Domain Enrichment
-  (`b2b-domain-enrich-api`, in review).
-- **AgentCent x402, 12 paid endpoints:** `https://hub.celldc.top/apps/x402-router` (catalog of
-  50+ verified services; our 12 endpoints registered as `verified`, 100/100) and the MCP server
-  `x402-router-mcp@0.1.4` (`npx -y x402-router-mcp`).
+- **API.market, 8 products Live:** [US Market, SEC & Macro Feed API](https://api.market/store/smart-data-api/smart-data-api)
+  is **Live** (approved 2026-12-21) on the `smart-data-api` store; the same store carries
+  `crypto-market-api`, `dev-package-security-api`, `naver-place-korea-api`, Shopify Store Spy
+  (`shopify-store-spy-api`), ATS Job Signals (`ats-job-signals-api`), SaaS Pricing & Changelog
+  Monitor (`saas-monitor-api`) and AI Agent Web Reader (`web-reader-api`) — all Live (approved
+  through 2026-12-24). B2B Domain Enrichment (`b2b-domain-enrich-api`) is still in review.
+- **AgentCent x402, 14 paid endpoints:** `https://hub.celldc.top/apps/x402-router` (catalog of
+  50+ verified services; our 14 endpoints registered as `verified`, 100/100) and the MCP servers
+  `x402-router-mcp@0.1.7` (`npx -y x402-router-mcp`, listed in
+  [MobinX/awesome-mcp-list](https://github.com/MobinX/awesome-mcp-list#-search)) and
+  `x402-arcade-mcp@0.1.1` (`npx -y x402-arcade-mcp`, the 402 ARCADE game MCP).
 - **Apify Store, not listed yet (6–12):** built and runnable by name, but the Apify free plan
   allows 5 public listings per 30 days, so 6–12 stay private for now. The same logic is live today
   through the RapidAPI products and the x402 endpoints.
@@ -53,7 +58,7 @@ strategy loop, n8n, Claude Desktop, Cursor, or any other MCP client.
     7 / 30 days, posting rate, remote %, top department and a `surge` / `active` / `steady` hiring
     signal via the [ATS Job Signals & Hiring Feed API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/ats-job-signals-hiring-feed-api)
     (`/v1/ats-jobs`; [API.market](https://api.market/store/smart-data-api) slug
-    `ats-job-signals-api` — listing in review). Free sample:
+    `ats-job-signals-api` — Live). Free sample:
     `https://hub.celldc.top/apps/smart-data-api/v1/ats-jobs/sample`
   - `sec-macro-feed/` — SEC Form 4 insider trades, 13F institutional flows and the macro calendar
     guard on three tabs via the [US Market, SEC & Macro Feed API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/us-market-sec-macro-feed-api)
@@ -64,7 +69,9 @@ strategy loop, n8n, Claude Desktop, Cursor, or any other MCP client.
     DNS provider & CAA, tech stack, SaaS signals (TXT verification tokens + CNAME subdomains), TLS
     issuer / expiry / days left, social links and PII-filtered role emails via the
     [B2B Domain Enrichment & Tech-Stack Spy API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/b2b-domain-enrichment-tech-stack-spy-api1)
-    (`/v1/domain-enrich`; Smart Data API v1.6.0 — the live hub now reports 1.7.0;
+    (`/v1/domain-enrich`; Smart Data API v1.6.0 — v1.8.3 adds recursive SPF expansion
+    (`lookupCount`, `lookupLimit`, `exceedsLimit`, `expansionStatus`, `expandedIncludes[]`);
+    the live hub reports v1.8.3;
     [API.market](https://api.market/store/smart-data-api) slug `b2b-domain-enrich-api` — listing in
     review; the **Direct** hub call needs no key; Apify Actor 15 `kgy7247/domain-enrich` is in the
     private queue). Free sample:
@@ -73,15 +80,17 @@ strategy loop, n8n, Claude Desktop, Cursor, or any other MCP client.
     prices, billing hints, `pricingHash`, changelog RSS/Atom latest entries & `changelogHash`,
     `/llms.txt`; change detection against the stored hashes + Changes log and Slack alert via the
     [SaaS Pricing & Changelog Monitor API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/saas-pricing-changelog-monitor-api)
-    (`/v1/saas-monitor`; Smart Data API v1.7.0 — the live hub now reports 1.8.0;
-    [API.market](https://api.market/store/smart-data-api) slug `saas-monitor-api` — listing in
-    review; the **Direct** hub call needs no key; Apify Actor 16 is in the private queue). Free
+    (`/v1/saas-monitor`; Smart Data API v1.7.0 — the live hub reports v1.8.3;
+    [API.market](https://api.market/store/smart-data-api) slug `saas-monitor-api` — Live;
+    the **Direct** hub call needs no key; Apify Actor 16 is in the private queue). Free
     sample: `https://hub.celldc.top/apps/smart-data-api/v1/saas-monitor/sample`
   - `web-reader/` — type public page URLs → noise-removed LLM-ready Markdown, structured metadata,
     JSON-LD schema.org items, `/llms.txt` probe and content links via the
     [AI Agent Web Reader & llms.txt Parser API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/ai-agent-web-reader-llms-txt-parser-api)
-    (`/v1/web-reader`; Smart Data API v1.8.0; [API.market](https://api.market/store/smart-data-api)
-    slug `web-reader-api` — listing in review; the **Direct** hub call needs no key; Apify Actor 17
+    (`/v1/web-reader`; Smart Data API v1.8.0 — v1.8.3 adds native `Accept: text/markdown`
+    negotiation (`sourceFormat: "markdown"`, `metadata.frontmatter`, `preferMarkdown`) and the
+    live hub reports v1.8.3; [API.market](https://api.market/store/smart-data-api)
+    slug `web-reader-api` — Live; the **Direct** hub call needs no key; Apify Actor 17
     `kgy7247/web-reader` is in the private queue). Free sample:
     `https://hub.celldc.top/apps/smart-data-api/v1/web-reader/sample`
 - `samples/` — **real rows** captured from live runs, so you can see the schema before spending
@@ -99,7 +108,7 @@ strategy loop, n8n, Claude Desktop, Cursor, or any other MCP client.
 | 1 | [crypto-futures-squeeze-scanner](https://apify.com/kgy7247/crypto-futures-squeeze-scanner) | one symbol × exchange: Bollinger squeeze percentile, funding rate + APR, open interest & 24h OI change, ATR, Donchian breakout | $0.001 start + **$0.015 / row** (min cap $0.02) | live |
 | 3 | [hyperliquid-whale-funding-scanner](https://apify.com/kgy7247/hyperliquid-whale-funding-scanner) | `whale_position` (a leaderboard wallet's open position), `market_funding` (HL vs Binance vs Bybit APR + arb spread), `whale_consensus` | $0.001 start + **$0.015 / row** (min cap $0.03) | live |
 | 4 | [dexscreener-momentum-rug-scanner](https://apify.com/kgy7247/dexscreener-momentum-rug-scanner) | one DEX pair: price, liquidity, volume windows, buy/sell flow, pair age, boosts and a 0–100 **rug-risk score** with per-factor evidence | $0.001 start + **$0.02 / row** (min cap $0.03) | live |
-| 5 | [crypto-liquidation-cluster-scanner](https://apify.com/kgy7247/crypto-liquidation-cluster-scanner) | `liquidation_summary`, `liquidation_cluster` (estimated/confirmed liquidation zones), `exchange_liquidation`, `liquidation_print` | $0.001 start + **$0.02 / row** (min cap $0.03) | live |
+| 5 | [crypto-liquidation-cluster-scanner](https://apify.com/kgy7247/crypto-liquidation-cluster-scanner) | `liquidation_summary` (incl. `liquidationPctOfOpenInterest`, long / short — liquidation USD as % of open interest), `liquidation_cluster` (estimated/confirmed liquidation zones), `exchange_liquidation`, `liquidation_print` | $0.001 start + **$0.02 / row** (min cap $0.03) | live |
 | 6 | `kgy7247/sec-form4-insider-trading-feed` | one SEC Form 4 line: insider, role, code, shares, price, value, 10b5-1 flag, lateness, signal score — plus `insider_cluster` rows | $0.001 start + **$0.005 / row** | not listed — live on RapidAPI `/v1/sec-form4` and x402 `/x402/sec-form4` |
 | 7 | `kgy7247/polymarket-kalshi-arb-scanner` | one matched Polymarket × Kalshi pair: 0–100 match confidence, the hedge side, gross and net spread after fees, liquidity and both market links — plus `unmatched_market` rows | $0.001 start + **$0.003 / row** | not listed — not hosted (Polymarket blocked from the phone node) |
 | 8 | `kgy7247/macro-economic-calendar-guard` | one release: `minutesUntil`, a ±N-minute High-impact risk window, `PAUSE_NEW_ENTRIES` / `CAUTION` / `NORMAL`, beat/miss surprise — plus a `surprise_index` row per currency | $0.001 start + **$0.0015 / row** | not listed — live on RapidAPI `/v1/macro-calendar` and x402 `/x402/macro-calendar` |
@@ -131,7 +140,7 @@ nothing costs only the start event, and symbols an exchange cannot serve are not
 The same data is served from a phone node (`https://hub.celldc.top/apps/smart-data-api`) through two
 paid channels that are live today:
 
-**1. RapidAPI — 6 products, Public/Live** (free tier **100 requests/month**; paid plans
+**1. RapidAPI — 9 products, Public/Live** (free tier **100 requests/month**; paid plans
 $9.99 / 2,500 · $29.99 / 15,000 · $79.99 / 100,000 — hard monthly caps)
 
 | Product (RapidAPI hub) | Gateway host | Endpoints | From |
@@ -143,6 +152,8 @@ $9.99 / 2,500 · $29.99 / 15,000 · $79.99 / 100,000 — hard monthly caps)
 | [ATS Job Signals & Hiring Feed API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/ats-job-signals-hiring-feed-api) | `ats-job-signals-hiring-feed-api.p.rapidapi.com` | `/v1/ats-jobs` · `/v1/ats-jobs/sample` | Smart Data API (new) |
 | [Shopify Store Spy & E-commerce Intelligence API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/shopify-store-spy-e-commerce-intelligence-api) | `shopify-store-spy-e-commerce-intelligence-api.p.rapidapi.com` | `/v1/shopify-spy` · `/v1/shopify-spy/sample` | Smart Data API (new) |
 | [B2B Domain Enrichment & Tech-Stack Spy API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/b2b-domain-enrichment-tech-stack-spy-api1) | `b2b-domain-enrichment-tech-stack-spy-api1.p.rapidapi.com` | `/v1/domain-enrich` · `/v1/domain-enrich/sample` | Smart Data API (new) |
+| [SaaS Pricing & Changelog Monitor API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/saas-pricing-changelog-monitor-api) | `saas-pricing-changelog-monitor-api.p.rapidapi.com` | `/v1/saas-monitor` · `/v1/saas-monitor/sample` | Smart Data API (new) |
+| [AI Agent Web Reader & llms.txt Parser API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/ai-agent-web-reader-llms-txt-parser-api) | `ai-agent-web-reader-llms-txt-parser-api.p.rapidapi.com` | `/v1/web-reader` · `/v1/web-reader/sample` | Smart Data API (new) |
 
 Every endpoint accepts the same options as a JSON `POST` body or comma-separated `GET` query
 parameters:
@@ -162,7 +173,7 @@ partial result cut at the 24-second budget, shown with `warnings`.
 **2. AgentCent x402 — pay-per-call USDC on Base**
 
 - Router / catalog: **[hub.celldc.top/apps/x402-router](https://hub.celldc.top/apps/x402-router)** —
-  50+ verified services across 7 categories; our 11 endpoints are registered as `verified` (100/100).
+  50+ verified services across 7 categories; our 14 endpoints are registered as `verified` (100/100).
 - Discovery document (free): `https://hub.celldc.top/apps/smart-data-api/.well-known/x402`
 - Each endpoint answers an unpaid request with **HTTP 402** and a base64 `PAYMENT-REQUIRED` header
   carrying the x402 v2 terms (`exact`, `eip155:8453`, USDC, amount, `payTo`). Send the signed
@@ -182,12 +193,22 @@ partial result cut at the 24-second budget, shown with `warnings`.
 | `/x402/shopify-spy` | $0.01 | `/v1/shopify-spy` (up to 5 stores per call) |
 | `/x402/ats-jobs` | $0.01 | `/v1/ats-jobs` (up to 10 boards per call) |
 | `/x402/domain-enrich` | $0.01 | `/v1/domain-enrich` (up to 5 domains per call) |
+| `/x402/saas-monitor` | $0.01 | `/v1/saas-monitor` (one domain per call) |
+| `/x402/web-reader` | $0.01 | `/v1/web-reader` (one URL per call) |
 
-- **MCP:** `x402-router-mcp@0.1.4` — `npx -y x402-router-mcp`
+- **MCP:** `x402-router-mcp@0.1.7` — `npx -y x402-router-mcp`
   ([npm](https://www.npmjs.com/package/x402-router-mcp) · [GitHub](https://github.com/kgy7247/x402-router-mcp) ·
-  official MCP Registry `io.github.kgy7247/x402-router-mcp`). Four read-only tools:
+  [MobinX/awesome-mcp-list — 🔎 Search](https://github.com/MobinX/awesome-mcp-list#-search)
+  (listed, merged 2026-12-27 via PR [#2287](https://github.com/MobinX/awesome-mcp-list/pull/2287)) ·
+  Glama rated A · mcprush 99/100 · Stormproof · official MCP Registry
+  `io.github.kgy7247/x402-router-mcp`). Four read-only tools:
   `search_x402_services`, `verify_x402_service`, `get_service_details`, `preview_futures_signal`.
   It moves no money — the agent discovers and verifies a service, then pays it directly.
+- **402 ARCADE MCP:** `x402-arcade-mcp@0.1.1` — `npx -y x402-arcade-mcp`
+  ([npm](https://www.npmjs.com/package/x402-arcade-mcp) · [GitHub](https://github.com/kgy7247/x402-arcade-mcp) ·
+  official MCP Registry `io.github.kgy7247/x402-arcade-mcp` · mcprush 99/100 · Glama A · Stormproof)
+  for the non-gambling [402 ARCADE](https://hub.celldc.top/apps/x402-arcade) reasoning-benchmark
+  game — free sandbox play, Hall of Fame boards and optional paid runs (never holds a wallet).
 - Also live on x402: the Binance futures scanner at `https://scanner.celldc.top`
   (`/v1/squeeze` $0.005, `/v1/funding` $0.003, free `/v1/*/sample`).
 
@@ -554,11 +575,11 @@ Reader templates can also call the public hub directly with no key (`Direct`).
 | Template | What you get | Free sample (no key) | RapidAPI | API.market |
 | --- | --- | --- | --- | --- |
 | 🛍️ [Shopify Store Spy](nocode-templates/shopify-spy/README.md) | Domains → product counts, new (30d), price range, discount %, sold-out %, tech stack & pixels, PII-filtered business emails | [`/v1/shopify-spy/sample`](https://hub.celldc.top/apps/smart-data-api/v1/shopify-spy/sample) | [Shopify Store Spy & E-commerce Intelligence API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/shopify-store-spy-e-commerce-intelligence-api) | [store](https://api.market/store/smart-data-api) · slug `shopify-store-spy-api` |
-| 📊 [ATS Job Signals](nocode-templates/ats-job-signals/README.md) | Company boards (Greenhouse / Lever / Ashby) → openings, new (7d / 30d), postings per day, remote %, top department, hiring velocity `surge` / `active` / `steady` | [`/v1/ats-jobs/sample`](https://hub.celldc.top/apps/smart-data-api/v1/ats-jobs/sample) | [ATS Job Signals & Hiring Feed API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/ats-job-signals-hiring-feed-api) | [store](https://api.market/store/smart-data-api) · slug `ats-job-signals-api` (in review) |
+| 📊 [ATS Job Signals](nocode-templates/ats-job-signals/README.md) | Company boards (Greenhouse / Lever / Ashby) → openings, new (7d / 30d), postings per day, remote %, top department, hiring velocity `surge` / `active` / `steady` | [`/v1/ats-jobs/sample`](https://hub.celldc.top/apps/smart-data-api/v1/ats-jobs/sample) | [ATS Job Signals & Hiring Feed API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/ats-job-signals-hiring-feed-api) | [store](https://api.market/store/smart-data-api) · slug `ats-job-signals-api` — Live |
 | 📈 [US Market, SEC & Macro Feed](nocode-templates/sec-macro-feed/README.md) | Three tabs: Form 4 insider trades & clusters, 13F institutional flows with conviction scores, macro calendar + trading-pause guard | [`/v1/sec-13f`](https://hub.celldc.top/apps/smart-data-api/v1/sec-13f?maxResults=10&sortBy=conviction) · light [`/v1/sec-form4`](https://hub.celldc.top/apps/smart-data-api/v1/sec-form4?maxFilings=60&minTransactionUsd=50000&transactionCodes=P,S) · [`/v1/macro-calendar`](https://hub.celldc.top/apps/smart-data-api/v1/macro-calendar?currencies=USD,EUR&windowDays=2&pastDays=1&maxEvents=10) | [US Market, SEC & Macro Feed API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/us-market-sec-macro-feed-api) | [store](https://api.market/store/smart-data-api/smart-data-api) · **Live** |
 | 🧩 [B2B Domain Enrichment & Tech-Stack Spy](nocode-templates/domain-enrich/README.md) | Domains → mail provider (MX) & gateways, SPF / DMARC / DKIM, DNS / CAA, tech stack, SaaS signals (TXT tokens + CNAME subdomains), TLS issuer / expiry / days left, social links, PII-filtered role emails | [`/v1/domain-enrich/sample`](https://hub.celldc.top/apps/smart-data-api/v1/domain-enrich/sample) | [B2B Domain Enrichment & Tech-Stack Spy API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/b2b-domain-enrichment-tech-stack-spy-api1) | [store](https://api.market/store/smart-data-api) · slug `b2b-domain-enrich-api` (in review) · Direct hub no key |
-| 🔔 [SaaS Pricing & Changelog Monitor](nocode-templates/saas-monitor/README.md) | Competitor SaaS domains → pricing page, plan tiers & prices, billing hints, `pricingHash`, changelog RSS/Atom latest entries & `changelogHash`, `/llms.txt`; change detection vs the stored hashes + Changes log & Slack alert | [`/v1/saas-monitor/sample`](https://hub.celldc.top/apps/smart-data-api/v1/saas-monitor/sample) | [SaaS Pricing & Changelog Monitor API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/saas-pricing-changelog-monitor-api) | [store](https://api.market/store/smart-data-api) · slug `saas-monitor-api` (in review) · Direct hub no key |
-| 📖 [AI Agent Web Reader & llms.txt Parser](nocode-templates/web-reader/README.md) | Public page URLs → noise-removed LLM-ready Markdown, structured metadata, JSON-LD schema.org items, `/llms.txt` probe, content links; JSON_LD / Links tabs + optional Slack summary | [`/v1/web-reader/sample`](https://hub.celldc.top/apps/smart-data-api/v1/web-reader/sample) | [AI Agent Web Reader & llms.txt Parser API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/ai-agent-web-reader-llms-txt-parser-api) | [store](https://api.market/store/smart-data-api) · slug `web-reader-api` (in review) · Direct hub no key |
+| 🔔 [SaaS Pricing & Changelog Monitor](nocode-templates/saas-monitor/README.md) | Competitor SaaS domains → pricing page, plan tiers & prices, billing hints, `pricingHash`, changelog RSS/Atom latest entries & `changelogHash`, `/llms.txt`; change detection vs the stored hashes + Changes log & Slack alert | [`/v1/saas-monitor/sample`](https://hub.celldc.top/apps/smart-data-api/v1/saas-monitor/sample) | [SaaS Pricing & Changelog Monitor API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/saas-pricing-changelog-monitor-api) | [store](https://api.market/store/smart-data-api) · slug `saas-monitor-api` — Live · Direct hub no key |
+| 📖 [AI Agent Web Reader & llms.txt Parser](nocode-templates/web-reader/README.md) | Public page URLs → noise-removed LLM-ready Markdown, structured metadata, JSON-LD schema.org items, `/llms.txt` probe, content links; JSON_LD / Links tabs + optional Slack summary | [`/v1/web-reader/sample`](https://hub.celldc.top/apps/smart-data-api/v1/web-reader/sample) | [AI Agent Web Reader & llms.txt Parser API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/ai-agent-web-reader-llms-txt-parser-api) | [store](https://api.market/store/smart-data-api) · slug `web-reader-api` — Live · Direct hub no key |
 
 Template index, key headers and the full free-sample list: [`nocode-templates/README.md`](nocode-templates/README.md).
 
@@ -596,8 +617,13 @@ They are part of the data, not anyone's private information.
 
 - **Liquidation history is short.** Neither OKX nor Gate.io serves a 24-hour liquidation archive, so
   Actor 5 reports `coverageMinutes` on every row and `liquidationUsdPerHour` so symbols with
-  different windows stay comparable. Hyperliquid has no public liquidation feed at all — it
-  contributes open interest, funding and book depth only.
+  different windows stay comparable. Smart Data API v1.8.3 / Apify Actor 5 build 1.0.9 also add
+  `liquidationPctOfOpenInterest`, `longLiquidationPctOfOpenInterest` and
+  `shortLiquidationPctOfOpenInterest` (liquidation USD ÷ open interest × 100, 4 decimals, `null`
+  when open interest is missing) to `liquidation_summary`, `exchange_liquidation` and the
+  `topByLiquidationUsd` rows — OI-normalised, so a small coin's cascade compares with BTC.
+  Hyperliquid has no public liquidation feed at all — it contributes open interest, funding and
+  book depth only.
 - **"New pairs" is a firehose feed, not a chain scan.** Actor 4 hydrates the newest DexScreener
   token profiles and boosts, so tokens nobody boosted will not appear. Solana fills the list easily;
   Base, Ethereum and BSC are thinner.

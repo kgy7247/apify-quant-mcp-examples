@@ -27,11 +27,11 @@ sticky note.
 | Template / API | RapidAPI (Public / Live) | API.market | Key header |
 | --- | --- | --- | --- |
 | Shopify Store Spy | [Shopify Store Spy & E-commerce Intelligence API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/shopify-store-spy-e-commerce-intelligence-api) · free 100 req/month | [smart-data-api store](https://api.market/store/smart-data-api) · product slug `shopify-store-spy-api` | `x-rapidapi-key` / `x-api-market-key` |
-| ATS Job Signals | [ATS Job Signals & Hiring Feed API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/ats-job-signals-hiring-feed-api) · free 100 req/month | [smart-data-api store](https://api.market/store/smart-data-api) · product slug `ats-job-signals-api` (listing in review — the product page opens once approved) | `x-rapidapi-key` / `x-api-market-key` |
+| ATS Job Signals | [ATS Job Signals & Hiring Feed API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/ats-job-signals-hiring-feed-api) · free 100 req/month | [smart-data-api store](https://api.market/store/smart-data-api) · product slug `ats-job-signals-api` · **Live** | `x-rapidapi-key` / `x-api-market-key` |
 | US Market, SEC & Macro Feed | [US Market, SEC & Macro Feed API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/us-market-sec-macro-feed-api) · free 100 req/month | [US Market, SEC & Macro Feed API](https://api.market/store/smart-data-api/smart-data-api) · **Live** · listing slug `smart-data-api` | `x-rapidapi-key` / `x-api-market-key` |
 | B2B Domain Enrichment & Tech-Stack Spy | [B2B Domain Enrichment & Tech-Stack Spy API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/b2b-domain-enrichment-tech-stack-spy-api1) · **Public** · free 100 req/month | [smart-data-api store](https://api.market/store/smart-data-api) · product slug `b2b-domain-enrich-api` (listing in review — the product page opens once approved) | `x-rapidapi-key` / `x-api-market-key` / none (`Direct` hub) |
-| SaaS Pricing & Changelog Monitor | [SaaS Pricing & Changelog Monitor API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/saas-pricing-changelog-monitor-api) · free 100 req/month | [smart-data-api store](https://api.market/store/smart-data-api) · product slug `saas-monitor-api` (listing in review — the product page opens once approved) | `x-rapidapi-key` / `x-api-market-key` / none (`Direct` hub) |
-| AI Agent Web Reader & llms.txt Parser | [AI Agent Web Reader & llms.txt Parser API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/ai-agent-web-reader-llms-txt-parser-api) · **Public** · free 100 req/month | [smart-data-api store](https://api.market/store/smart-data-api) · product slug `web-reader-api` (listing in review — the product page opens once approved) | `x-rapidapi-key` / `x-api-market-key` / none (`Direct` hub) |
+| SaaS Pricing & Changelog Monitor | [SaaS Pricing & Changelog Monitor API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/saas-pricing-changelog-monitor-api) · free 100 req/month | [smart-data-api store](https://api.market/store/smart-data-api) · product slug `saas-monitor-api` · **Live** | `x-rapidapi-key` / `x-api-market-key` / none (`Direct` hub) |
+| AI Agent Web Reader & llms.txt Parser | [AI Agent Web Reader & llms.txt Parser API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/ai-agent-web-reader-llms-txt-parser-api) · **Public** · free 100 req/month | [smart-data-api store](https://api.market/store/smart-data-api) · product slug `web-reader-api` · **Live** | `x-rapidapi-key` / `x-api-market-key` / none (`Direct` hub) |
 
 Once you have a key: paste it into the sheet's **Settings!B2** (or menu → 🔑 Save API key
 privately…) and pick `RapidAPI` / `API.market` in **Settings!B3** (the domain-enrich, saas-monitor and
@@ -65,9 +65,12 @@ Captured real rows (offline, for the schema): [`samples/`](../samples).
 
 - Root README: [apify-quant-mcp-examples](../README.md) — Python examples, n8n workflows, MCP
   setup and the full API / Actor list.
-- x402 pay-per-call aliases (USDC on Base): `/x402/shopify-spy` ($0.01), `/x402/ats-jobs` ($0.01),
-  `/x402/domain-enrich` ($0.01), `/x402/saas-monitor` ($0.01), `/x402/web-reader` ($0.01),
-  `/x402/sec-13f` ($0.01), `/x402/sec-form4` ($0.005), `/x402/macro-calendar` ($0.003) — discovery
+- x402 pay-per-call aliases — 14 in all (USDC on Base): the template endpoints `/x402/shopify-spy`
+  ($0.01), `/x402/ats-jobs` ($0.01), `/x402/domain-enrich` ($0.01), `/x402/saas-monitor` ($0.01),
+  `/x402/web-reader` ($0.01), `/x402/sec-13f` ($0.01), `/x402/sec-form4` ($0.005),
+  `/x402/macro-calendar` ($0.003), plus `/x402/congress-trades` ($0.005), `/x402/package-verdict`
+  ($0.005), `/x402/github-velocity` ($0.003), `/x402/liquidation-clusters` ($0.01),
+  `/x402/hyperliquid-whales` ($0.01), `/x402/dexscreener-rug` ($0.005) — discovery
   at `https://hub.celldc.top/apps/smart-data-api/.well-known/x402`.
 
 Nothing in these folders stores a secret: keys live in your own Google Sheet / Apps Script
