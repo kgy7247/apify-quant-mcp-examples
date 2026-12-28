@@ -23,13 +23,23 @@
  *                 (free BASIC plan: 100 requests/month; header x-rapidapi-key)
  *   • API.market — https://api.market/store/smart-data-api
  *                 (header x-api-market-key; product slug b2b-domain-enrich-api — listing in review)
- *   • Direct     — https://hub.celldc.top/apps/smart-data-api
- *                 (the public hub needs no API key)
  *
- * Free sample test
- *   Menu → 🧪 Free sample test (no API key) calls the public sample
- *   endpoint (fixed domain linear.app) and fills the sheets so you can see
- *   the output before subscribing. It costs 0 calls.
+ * Gateway-only since Smart Data API v1.8.4 (2026-12-28)
+ *   The hub's own /v1/domain-enrich and /v1/domain-enrich/sample routes on
+ *   https://hub.celldc.top/apps/smart-data-api only accept requests that come
+ *   through the API.market or RapidAPI gateway. A direct hub call without the
+ *   gateway secret answers HTTP 401 gateway_secret_required, so this template
+ *   no longer calls the hub directly: pick RapidAPI or API.market in
+ *   Settings!B3 and enter your key. A sheet still set to Direct shows a clear
+ *   error instead of making the call. No subscription? Pay per call at
+ *   https://hub.celldc.top/apps/smart-data-api/x402/domain-enrich
+ *   ($0.01 USDC on Base; needs an x402-capable client — not wired in here).
+ *
+ * Sample test
+ *   Menu → 🧪 Sample test (fixed linear.app) calls your marketplace gateway's
+ *   /v1/domain-enrich/sample path with your key (fixed domain linear.app) and
+ *   fills the sheets so you can see the output. It is a normal gateway
+ *   request, so it may count against your plan's quota.
  *
  * Security
  *   Nothing secret is stored in this file. The key lives only in your
@@ -43,7 +53,8 @@ var SETTINGS_SHEET = 'Settings';
 var DOMAINS_SHEET = 'Domains';
 var SIGNALS_SHEET = 'Signals';
 
-var FREE_SAMPLE_URL = 'https://hub.celldc.top/apps/smart-data-api/v1/domain-enrich/sample';
+var ENRICH_PATH = '/v1/domain-enrich';
+var SAMPLE_PATH = '/v1/domain-enrich/sample'; // gateway-only since v1.8.4 — called via the selected marketplace
 var KEY_PROPERTY = 'DOMAIN_ENRICH_API_KEY';
 
 var PROVIDERS = {
@@ -65,14 +76,20 @@ var PROVIDERS = {
     needsKey: true,
     signup: 'https://api.market/store/smart-data-api'
   },
+  // Kept only so a sheet that still says "Direct" gets a clear, local error.
+  // The hub is gateway-only since Smart Data API v1.8.4: a direct call to
+  // /v1/domain-enrich or /v1/domain-enrich/sample without the gateway secret
+  // answers HTTP 401 gateway_secret_required. This template never calls the
+  // hub directly — baseUrl is deliberately null.
   direct: {
-    label: 'Direct (hub.celldc.top)',
-    baseUrl: 'https://hub.celldc.top/apps/smart-data-api',
+    label: 'Direct hub (closed — gateway-only since v1.8.4)',
+    baseUrl: null,
     keyHeader: null,
     hostHeader: null,
     host: null,
     needsKey: false,
-    signup: 'https://hub.celldc.top/apps/smart-data-api'
+    closed: true,
+    signup: 'https://api.market/store/smart-data-api'
   }
 };
 
@@ -123,7 +140,7 @@ function onOpen() {
     .createMenu('🧩 Domain Enrich')
     .addItem('1. Set up sheets (first time)', 'setupDomainEnrich')
     .addItem('▶ Run Domain Enrich', 'runDomainEnrich')
-    .addItem('🧪 Free sample test (no API key)', 'runDomainEnrichSample')
+    .addItem('🧪 Sample test (fixed linear.app)', 'runDomainEnrichSample')
     .addItem('🔑 Save API key privately…', 'saveApiKeyPrivately')
     .addItem('Clear results', 'clearDomainEnrichResults')
     .addToUi();
@@ -183,8 +200,8 @@ function styleHeader_(sheet, headers) {
 function initSettingsSheet_(sheet) {
   var rows = [
     ['B2B Domain Enrichment & Tech-Stack Spy — Settings', '', ''],
-    ['API key', '', 'Paste your RapidAPI (x-rapidapi-key) or API.market (x-api-market-key) key for the Marketplace you pick below. Not needed for Direct or the free sample test.'],
-    ['Marketplace', 'RapidAPI', 'RapidAPI, API.market or Direct (the public hub — no API key needed). Choose from the dropdown.'],
+    ['API key', '', 'Paste your RapidAPI (x-rapidapi-key) or API.market (x-api-market-key) key for the Marketplace you pick below. Required — the hub is gateway-only since Smart Data API v1.8.4 (direct calls answer HTTP 401 gateway_secret_required).'],
+    ['Marketplace', 'RapidAPI', 'RapidAPI or API.market gateway (choose from the dropdown). Direct hub calls are closed — gateway-only since v1.8.4, HTTP 401 gateway_secret_required. Pay-per-call without a subscription: https://hub.celldc.top/apps/smart-data-api/x402/domain-enrich ($0.01 USDC on Base).'],
     ['Domains per API call (1–5)', 5, 'One API call enriches up to 5 domains (comma-separated). Longer lists are batched automatically.'],
     ['Include DNS & email records (TRUE/FALSE)', true, 'MX → mail provider, mail gateways, SPF / DMARC / DKIM, DNS provider, CAA and SaaS signals.'],
     ['Include TLS certificate (TRUE/FALSE)', true, 'Issuer, expiry date, days until expiry and protocol from the live TLS handshake.'],
@@ -197,11 +214,11 @@ function initSettingsSheet_(sheet) {
     ['Write signal rows to Signals sheet (TRUE/FALSE)', true, 'One row per SaaS signal (TXT verification token / SPF / DKIM / CNAME) on the Signals sheet.'],
     ['', '', ''],
     ['HOW TO USE', '', ''],
-    ['1', 'Paste your API key in cell B2 (yellow cell) — or use the menu: 🔑 Save API key privately… (not needed for Direct).', ''],
+    ['1', 'Paste your API key in cell B2 (yellow cell) — or use the menu: 🔑 Save API key privately… — and pick RapidAPI or API.market in B3.', ''],
     ['2', 'Type company domains in the Domains sheet, column A (e.g. stripe.com, linear.app, https://www.tentree.com).', ''],
-    ['3', 'Menu: 🧩 Domain Enrich → ▶ Run Domain Enrich. No key yet? Run 🧪 Free sample test (no API key).', ''],
+    ['3', 'Menu: 🧩 Domain Enrich → ▶ Run Domain Enrich. Want to preview first? 🧪 Sample test (fixed linear.app) uses the same key.', ''],
     ['Note', 'Each API call covers up to 5 domains. Free BASIC plan = 100 calls/month → up to 500 domains/month.', ''],
-    ['Note', 'The free sample test calls the public sample endpoint (fixed domain linear.app) and costs 0 calls.', ''],
+    ['Note', 'The sample test calls your marketplace gateway\'s /v1/domain-enrich/sample path (fixed domain linear.app) with your key — a normal gateway request that may count against your plan. The hub URL called directly answers HTTP 401 gateway_secret_required.', ''],
     ['Note', 'SaaS signals come from DNS only: TXT verification tokens (token values are never echoed), SPF includes, DKIM selectors and CNAME records of common subdomains.', ''],
     ['Last run', '', '']
   ];
@@ -214,8 +231,9 @@ function initSettingsSheet_(sheet) {
   // Input cell for the API key (yellow) and dropdowns for the fixed-choice settings.
   sheet.getRange('B2').setBackground('#fff2cc').setNote('Your own API key. Never paste a key into a sheet you share with others — use the menu "Save API key privately…" instead.');
   sheet.getRange('B3').setDataValidation(
-    SpreadsheetApp.newDataValidation().requireValueInList(['RapidAPI', 'API.market', 'Direct'], true).build()
+    SpreadsheetApp.newDataValidation().requireValueInList(['RapidAPI', 'API.market'], true).build()
   );
+  sheet.getRange('B3').setNote('Pick RapidAPI or API.market. The hub is gateway-only since Smart Data API v1.8.4 — a direct hub call answers HTTP 401 gateway_secret_required.');
   sheet.getRange('B4').setDataValidation(
     SpreadsheetApp.newDataValidation().requireNumberBetween(1, 5).build()
   );
@@ -336,12 +354,15 @@ function runDomainEnrich() {
   try {
     var settings = readSettings_(sheets.settings);
     var provider = PROVIDERS[settings.providerKey] || PROVIDERS.rapidapi;
+    if (provider.closed) {
+      throw new Error(directClosedMessage_());
+    }
     if (provider.needsKey && !settings.apiKey) {
       throw new Error(
-        'No API key yet. Paste your RapidAPI or API.market key into Settings!B2, ' +
-        'or pick Direct in Settings!B3 (the public hub needs no key), ' +
-        'or use menu → 🔑 Save API key privately… ' +
-        'To see the output first, run menu → 🧪 Free sample test (no API key).'
+        'No API key yet. Paste your RapidAPI (x-rapidapi-key) or API.market (x-api-market-key) key into Settings!B2 ' +
+        'for the Marketplace picked in Settings!B3, or use menu → 🔑 Save API key privately… ' +
+        'The hub is gateway-only (no keyless Direct mode since Smart Data API v1.8.4). ' +
+        'Free plans: RapidAPI BASIC (100 requests/month) or API.market Free Trial.'
       );
     }
 
@@ -476,18 +497,30 @@ function runDomainEnrich() {
 }
 
 /**
- * Menu: 🧪 Free sample test (no API key)
- * Calls the public sample endpoint (fixed domain linear.app), writes one row
- * in Domains + its SaaS signals in Signals. Costs 0 API calls.
+ * Menu: 🧪 Sample test (fixed linear.app)
+ * Calls your marketplace gateway's /v1/domain-enrich/sample path with the key
+ * from Settings (fixed domain linear.app), writes one row in Domains + its
+ * SaaS signals in Signals. The hub is gateway-only since Smart Data API v1.8.4,
+ * so the sample goes through RapidAPI or API.market exactly like a normal call
+ * (a direct hub call without the gateway secret would answer HTTP 401
+ * gateway_secret_required — this function never calls the hub directly).
  */
 function runDomainEnrichSample() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheets = ensureSheets_(ss);
   try {
-    SpreadsheetApp.getActiveSpreadsheet().toast('Loading the free sample…', '🧩 Domain Enrich', 10);
-    var resp = fetchJson_(FREE_SAMPLE_URL, {});
+    var settings = readSettings_(sheets.settings);
+    var provider = PROVIDERS[settings.providerKey] || PROVIDERS.rapidapi;
+    if (provider.closed) {
+      throw new Error(directClosedMessage_());
+    }
+    if (!settings.apiKey) {
+      throw new Error(sampleNeedsKeyMessage_());
+    }
+    SpreadsheetApp.getActiveSpreadsheet().toast('Loading the sample (fixed linear.app)…', '🧩 Domain Enrich', 10);
+    var resp = callApi_(provider, settings, SAMPLE_PATH);
     if (resp.code !== 200 || !resp.body || resp.body.ok !== true) {
-      throw new Error('Free sample failed: ' + apiErrorMessage_(resp, { providerKey: 'direct' }));
+      throw new Error('Sample call failed: ' + apiErrorMessage_(resp, settings));
     }
     var body = resp.body;
     var result = (Array.isArray(body.results) && body.results[0]) || body;
@@ -507,8 +540,8 @@ function runDomainEnrichSample() {
     }
 
     var out = domainRow_(domain, result, body.complete !== false, body.warnings || [], now);
-    out[1] = 'OK (free sample)';
-    out[22] = trimNote_(String(out[22] || '') + ' Sample endpoint: fixed domain linear.app, no API key needed.');
+    out[1] = 'OK (sample)';
+    out[22] = trimNote_(String(out[22] || '') + ' Sample endpoint: fixed domain linear.app, called through the ' + provider.label + ' gateway.');
     sheets.domains.getRange(targetRow, DOMAIN_FIRST_COL, 1, DOMAIN_COL_COUNT).setValues([out]);
 
     var signalRows = [];
@@ -517,13 +550,13 @@ function runDomainEnrichSample() {
     }
     var signalCount = writeSignalRows_(sheets.signals, signalRows);
 
-    var summary = now + ' — free sample loaded for ' + domain + ' at Domains row ' + targetRow +
-      ' (' + signalCount + ' signal row(s), 0 API calls used).';
+    var summary = now + ' — sample loaded for ' + domain + ' at Domains row ' + targetRow +
+      ' (' + signalCount + ' signal row(s), 1 ' + provider.label + ' gateway request).';
     writeLastRun_(summary);
-    SpreadsheetApp.getActiveSpreadsheet().toast(summary, '✅ Free sample loaded', 15);
+    SpreadsheetApp.getActiveSpreadsheet().toast(summary, '✅ Sample loaded', 15);
   } catch (err) {
     var message = err && err.message ? err.message : String(err);
-    try { SpreadsheetApp.getUi().alert('Domain Enrich free sample: ' + message); } catch (e) {}
+    try { SpreadsheetApp.getUi().alert('Domain Enrich sample: ' + message); } catch (e) {}
   }
 }
 
@@ -594,6 +627,18 @@ function fetchJson_(url, headers) {
   return { code: code, body: body, text: text };
 }
 
+function callApi_(provider, settings, pathAndQuery) {
+  var url = provider.baseUrl + pathAndQuery;
+  var headers = {};
+  if (provider.keyHeader && settings.apiKey) headers[provider.keyHeader] = settings.apiKey;
+  if (provider.hostHeader && provider.host) headers[provider.hostHeader] = provider.host;
+  try {
+    return fetchJson_(url, headers);
+  } catch (netErr) {
+    return { code: 0, body: null, text: String(netErr && netErr.message ? netErr.message : netErr) };
+  }
+}
+
 function callDomainEnrich_(domains, settings) {
   var provider = PROVIDERS[settings.providerKey] || PROVIDERS.rapidapi;
   var params = [
@@ -608,15 +653,22 @@ function callDomainEnrich_(domains, settings) {
     'maxSans=' + encodeURIComponent(String(settings.maxSans))
   ];
 
-  var url = provider.baseUrl + '/v1/domain-enrich?' + params.join('&');
-  var headers = {};
-  if (provider.keyHeader && settings.apiKey) headers[provider.keyHeader] = settings.apiKey;
-  if (provider.hostHeader && provider.host) headers[provider.hostHeader] = provider.host;
-  try {
-    return fetchJson_(url, headers);
-  } catch (netErr) {
-    return { code: 0, body: null, text: String(netErr && netErr.message ? netErr.message : netErr) };
-  }
+  return callApi_(provider, settings, ENRICH_PATH + '?' + params.join('&'));
+}
+
+function directClosedMessage_() {
+  return 'Direct hub calls are closed: since Smart Data API v1.8.4 (2026-12-28) /v1/domain-enrich and /v1/domain-enrich/sample are gateway-only, ' +
+    'so a direct call to hub.celldc.top without the gateway secret answers HTTP 401 gateway_secret_required. ' +
+    'Pick RapidAPI or API.market in Settings!B3 and paste your key in Settings!B2 (or menu → 🔑 Save API key privately…). ' +
+    'No subscription yet? Free plans: ' + PROVIDERS.rapidapi.signup + ' (BASIC, 100 requests/month) or ' + PROVIDERS.apimarket.signup + ' (Free Trial). ' +
+    'Pay per call without a key: https://hub.celldc.top/apps/smart-data-api/x402/domain-enrich ($0.01 USDC on Base).';
+}
+
+function sampleNeedsKeyMessage_() {
+  return 'The sample endpoint is gateway-only now (Smart Data API v1.8.4): it needs your RapidAPI or API.market key just like a normal call. ' +
+    'Paste your key in Settings!B2 (or menu → 🔑 Save API key privately…) and pick the matching Marketplace in Settings!B3. ' +
+    'Free plans: RapidAPI BASIC (100 requests/month) or API.market Free Trial. ' +
+    'Pay per call without a key: https://hub.celldc.top/apps/smart-data-api/x402/domain-enrich ($0.01 USDC on Base).';
 }
 
 function apiErrorMessage_(resp, settings) {
@@ -632,6 +684,11 @@ function apiErrorMessage_(resp, settings) {
     if (!detail && resp.body.message) detail = resp.body.message;
   }
   if (!detail && resp && resp.text) detail = String(resp.text).slice(0, 200);
+  if (code === 'gateway_secret_required') {
+    return 'The domain-enrich hub routes are gateway-only (Smart Data API v1.8.4): a direct call without the gateway secret returns HTTP 401 gateway_secret_required. ' +
+      'Use the RapidAPI or API.market gateway URL with your key (Settings!B3 = RapidAPI or API.market, key in Settings!B2), ' +
+      'or pay per call at https://hub.celldc.top/apps/smart-data-api/x402/domain-enrich ($0.01 USDC on Base).';
+  }
   if (resp.code === 401 || resp.code === 403) {
     return 'API key rejected (HTTP ' + resp.code + '). Check the key for ' + provider.label +
       ' in Settings!B2 or save it again via 🔑 Save API key privately… — ' + detail;

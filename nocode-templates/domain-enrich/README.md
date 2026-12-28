@@ -8,8 +8,9 @@ Two copy-paste templates that call the **B2B Domain Enrichment & Tech-Stack Spy 
   DNS provider, CAA, detected tech stack, **SaaS signals** (DNS TXT verification tokens, SPF
   includes, DKIM selectors and subdomain CNAMEs), TLS issuer / expiry / days left, HTTP status,
   site title, social links, **PII-filtered role-based business emails** and robots / sitemap
-  checks. Includes a **free sample test mode** (since 2026-12-28 the hub's sample endpoint is
-  gateway-only — see below) and an optional **Signals** sheet with one row per SaaS signal.
+  checks. Includes a **sample test mode** that calls your marketplace gateway's
+  `/v1/domain-enrich/sample` path with your key (the hub is gateway-only — see below) and an
+  optional **Signals** sheet with one row per SaaS signal.
 - **`n8n-domain-enrich-workflow.json`** — n8n. **Manual / Schedule / Webhook** trigger → HTTP
   Request → Clean fields (flatten, one item per domain) → **Google Sheets** row per domain +
   optional **Slack** digest. Import and run.
@@ -82,9 +83,9 @@ never echoed).
 ## 1. Get an API key (2 minutes, free tier)
 
 Pick **RapidAPI** or **API.market** — you can switch any time in **Settings!B3**
-(Apps Script) or with the edits in the n8n sticky note. (The templates also carry a `Direct` option,
-but since 2026-12-28 the hub only accepts direct `/v1/domain-enrich` calls with the gateway secret,
-so it is not usable by external callers.)
+(Apps Script) or with the edits in the n8n sticky note. (The Apps Script dropdown offers only
+RapidAPI and API.market — the `Direct` option was removed because the hub is gateway-only since
+2026-12-28; a sheet still set to `Direct` shows a clear gateway-only error without making the call.)
 
 | | RapidAPI | API.market | Direct (hub) — gateway-only |
 | --- | --- | --- | --- |
@@ -124,9 +125,9 @@ secret answers **HTTP 401 `gateway_secret_required`**. Pick **RapidAPI** or **AP
 3. Reload the Google Sheet tab. A new menu **🧩 Domain Enrich** appears next to *Help*.
 4. Menu **🧩 Domain Enrich → 1. Set up sheets (first time)**. It creates three tabs:
    **Settings**, **Domains**, **Signals**.
-5. *(The 🧩 Domain Enrich → 🧪 Free sample test (no API key) menu item calls the hub's sample
-   endpoint directly, which since 2026-12-28 answers HTTP 401 `gateway_secret_required` — use the
-   marketplace gateway below instead.)*
+5. *(Preview first? Menu **🧩 Domain Enrich → 🧪 Sample test (fixed linear.app)** calls the selected
+   marketplace gateway's `/v1/domain-enrich/sample` path with your key — a normal gateway request
+   that may count on your plan. The hub's own sample URL is gateway-only: HTTP 401 `gateway_secret_required`.)*
 6. Paste your API key into **Settings!B2** (the yellow cell) and pick **RapidAPI** or **API.market**
    in **Settings!B3** — the **Direct** option no longer works for external callers (gateway-only,
    401 without the gateway secret). *(Optional, safer: menu → 🔑 Save API key privately… — the
@@ -456,7 +457,7 @@ in the raw API response and any custom script).
 
 | File | What it is |
 | --- | --- |
-| [`google-sheets-apps-script.gs`](google-sheets-apps-script.gs) | Google Sheets Apps Script (menu: setup, run, free sample test, private key, clear) |
+| [`google-sheets-apps-script.gs`](google-sheets-apps-script.gs) | Google Sheets Apps Script (menu: setup, run, sample test, private key, clear) |
 | [`n8n-domain-enrich-workflow.json`](n8n-domain-enrich-workflow.json) | Importable n8n workflow (Manual / Schedule / Webhook → Config → HTTP Request → Clean fields → Google Sheets → Slack) |
 | [`README.md`](README.md) | This guide |
 
