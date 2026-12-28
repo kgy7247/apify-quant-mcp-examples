@@ -243,7 +243,7 @@ curl -s 'https://prod.api.market/api/v1/smart-data-api/shopify-store-spy-api/v1/
   -H 'x-api-market-key: YOUR_API_MARKET_KEY'
 ```
 
-**Response (trimmed from a real `/v1/shopify-spy/sample` response captured on v1.5.0 — for multi-store calls read `results[]`; the live hub now reports `"version": "1.8.3"`):**
+**Response (trimmed from a real `/v1/shopify-spy/sample` response captured on v1.5.0 — for multi-store calls read `results[]`; the live hub now reports `"version": "1.8.4"`):**
 
 ```json
 {

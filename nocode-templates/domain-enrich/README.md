@@ -8,8 +8,8 @@ Two copy-paste templates that call the **B2B Domain Enrichment & Tech-Stack Spy 
   DNS provider, CAA, detected tech stack, **SaaS signals** (DNS TXT verification tokens, SPF
   includes, DKIM selectors and subdomain CNAMEs), TLS issuer / expiry / days left, HTTP status,
   site title, social links, **PII-filtered role-based business emails** and robots / sitemap
-  checks. Includes a **free sample test mode** (no API key) and an optional **Signals** sheet with
-  one row per SaaS signal.
+  checks. Includes a **free sample test mode** (since 2026-12-28 the hub's sample endpoint is
+  gateway-only — see below) and an optional **Signals** sheet with one row per SaaS signal.
 - **`n8n-domain-enrich-workflow.json`** — n8n. **Manual / Schedule / Webhook** trigger → HTTP
   Request → Clean fields (flatten, one item per domain) → **Google Sheets** row per domain +
   optional **Slack** digest. Import and run.
@@ -20,13 +20,16 @@ or API key is used.
 
 > The same API is sold on **RapidAPI** and **API.market** (below). A free plan gives you
 > **100 calls/month**, and **one call can enrich up to 5 domains** — so 5 domains cost 1 call.
-> You can also call the public hub directly with no key at all (the **Direct** option).
-> A free sample endpoint needs no key: `https://hub.celldc.top/apps/smart-data-api/v1/domain-enrich/sample`
-> (fixed domain `linear.app`). The feature shipped in Smart Data API **v1.6.0**; since **v1.8.3**
+> **Direct hub calls are gateway-only since 2026-12-28:** `/v1/domain-enrich` and
+> `/v1/domain-enrich/sample` on `hub.celldc.top` require the gateway secret header
+> (`x-api-market-gateway-secret`, or RapidAPI's `X-RapidAPI-Proxy-Secret`); a call without it
+> answers **HTTP 401 `gateway_secret_required`**. External callers use the **API.market or RapidAPI
+> gateway URL** (with `x-api-market-key` / `x-rapidapi-key`), or the keyless **x402 pay-per-call**
+> alias `/x402/domain-enrich` ($0.01 USDC on Base).
+> The feature shipped in Smart Data API **v1.6.0**; since **v1.8.3**
 > the SPF answer is expanded recursively (RFC 7208 §4.6.4 — `lookupCount`, `lookupLimit: 10`,
 > `exceedsLimit`, `expansionStatus`, `expandedIncludes[]`; see [SPF expansion](#spf-expansion-v183)),
-> and the live hub reports `version: 1.8.3`; it is also **Apify Actor 15** `kgy7247/domain-enrich` (private queue)
-> and the x402 alias `/x402/domain-enrich` ($0.01 USDC on Base).
+> and the live hub reports `version: 1.8.4`; it is also **Apify Actor 15** `kgy7247/domain-enrich` (private queue).
 
 ---
 
@@ -78,16 +81,18 @@ never echoed).
 
 ## 1. Get an API key (2 minutes, free tier)
 
-Pick one route — the templates support all three, and you can switch any time in **Settings!B3**
-(Apps Script) or with the edits in the n8n sticky note.
+Pick **RapidAPI** or **API.market** — you can switch any time in **Settings!B3**
+(Apps Script) or with the edits in the n8n sticky note. (The templates also carry a `Direct` option,
+but since 2026-12-28 the hub only accepts direct `/v1/domain-enrich` calls with the gateway secret,
+so it is not usable by external callers.)
 
-| | RapidAPI | API.market | Direct (hub) |
+| | RapidAPI | API.market | Direct (hub) — gateway-only |
 | --- | --- | --- | --- |
 | Product | [B2B Domain Enrichment & Tech-Stack Spy API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/b2b-domain-enrichment-tech-stack-spy-api1) | [Smart Data API store](https://api.market/store/smart-data-api) · product slug `b2b-domain-enrich-api` | `https://hub.celldc.top/apps/smart-data-api` |
-| Free plan | **BASIC $0** — 100 requests/month | **Free Trial $0** — 100 calls, 7 days | no key, no signup |
+| Free plan | **BASIC $0** — 100 requests/month | **Free Trial $0** — 100 calls, 7 days | not open — 401 `gateway_secret_required` without the gateway secret |
 | Paid plans | PRO $9.99 / 2,500 · ULTRA $29.99 / 15,000 · MEGA $79.99 / 100,000 | Basic $9 / 2,000 · Pro $29 / 15,000 · Mega $79 / 100,000 | — |
-| Key header | `x-rapidapi-key` (plus `x-rapidapi-host`) | `x-api-market-key` | — (no auth header) |
-| Gateway URL | `https://b2b-domain-enrichment-tech-stack-spy-api1.p.rapidapi.com/v1/domain-enrich` | `https://prod.api.market/api/v1/smart-data-api/b2b-domain-enrich-api/v1/domain-enrich` | `https://hub.celldc.top/apps/smart-data-api/v1/domain-enrich` |
+| Key header | `x-rapidapi-key` (plus `x-rapidapi-host`) | `x-api-market-key` | `x-api-market-gateway-secret` or `X-RapidAPI-Proxy-Secret` (hub gateways only) |
+| Gateway URL | `https://b2b-domain-enrichment-tech-stack-spy-api1.p.rapidapi.com/v1/domain-enrich` | `https://prod.api.market/api/v1/smart-data-api/b2b-domain-enrich-api/v1/domain-enrich` | `https://hub.celldc.top/apps/smart-data-api/v1/domain-enrich` (gateway-only — external callers use RapidAPI, API.market or x402) |
 
 **RapidAPI steps** — open the product page → *Subscribe to Test* → pick **BASIC (free)** →
 copy your key from the API playground / *My Apps* (the `x-rapidapi-key` value).
@@ -95,16 +100,19 @@ copy your key from the API playground / *My Apps* (the `x-rapidapi-key` value).
 **API.market steps** — open the store → *B2B Domain Enrichment & Tech-Stack Spy API* product →
 subscribe (Free Trial or Basic) → copy your key (`x-api-market-key`). *(The API.market product
 page goes live once the listing is approved — it is currently **In Review**; the API itself is
-already live on RapidAPI and on the public hub.)*
+already live on RapidAPI and behind the hub gateway.)*
 
-**Direct steps** — nothing to sign up: pick `Direct` in **Settings!B3** (Apps Script) or set the
-n8n HTTP node's Authentication to *None* (edits below). The public hub answers keyless calls to
-`/v1/domain-enrich`; keep your list small and considerate (it is a phone node behind Cloudflare).
+**Direct steps** — **closed to external callers since 2026-12-28.** A direct call to
+`https://hub.celldc.top/apps/smart-data-api/v1/domain-enrich` (or `/sample`) without the gateway
+secret answers **HTTP 401 `gateway_secret_required`**. Pick **RapidAPI** or **API.market** in
+**Settings!B3** instead (the template's `Direct` option only works from inside the gateway).
 
-> Want to see real output before subscribing? Run the **free sample test** in the Google Sheets
-> template (menu → 🧪 Free sample test (no API key)), or call the sample endpoint — fixed domain
-> `linear.app`, **0 calls**:
-> `https://hub.celldc.top/apps/smart-data-api/v1/domain-enrich/sample`
+> Want to see real output before subscribing? The hub's fixed sample endpoint
+> (`https://hub.celldc.top/apps/smart-data-api/v1/domain-enrich/sample`, domain `linear.app`,
+> **0 calls**) is gateway-only now: it answers 401 `gateway_secret_required` without the gateway
+> secret. Call the sample path through your marketplace gateway (the API.market gateway URL with
+> `/v1/domain-enrich/sample` + `x-api-market-key`, or the RapidAPI host), or pay per call at
+> `https://hub.celldc.top/apps/smart-data-api/x402/domain-enrich`.
 
 ---
 
@@ -116,12 +124,13 @@ n8n HTTP node's Authentication to *None* (edits below). The public hub answers k
 3. Reload the Google Sheet tab. A new menu **🧩 Domain Enrich** appears next to *Help*.
 4. Menu **🧩 Domain Enrich → 1. Set up sheets (first time)**. It creates three tabs:
    **Settings**, **Domains**, **Signals**.
-5. Try it with no key first: **🧩 Domain Enrich → 🧪 Free sample test (no API key)**.
-   One row (`linear.app`, fixed sample) lands in **Domains**, and 21 SaaS signal rows land in
-   **Signals**. This uses 0 API calls.
-6. Paste your API key into **Settings!B2** (the yellow cell) and pick **RapidAPI**, **API.market**
-   or **Direct** in **Settings!B3**. *(Optional, safer: menu → 🔑 Save API key privately… — the
-   key is kept in this script's Properties, not in the sheet. Not needed for Direct.)*
+5. *(The 🧩 Domain Enrich → 🧪 Free sample test (no API key) menu item calls the hub's sample
+   endpoint directly, which since 2026-12-28 answers HTTP 401 `gateway_secret_required` — use the
+   marketplace gateway below instead.)*
+6. Paste your API key into **Settings!B2** (the yellow cell) and pick **RapidAPI** or **API.market**
+   in **Settings!B3** — the **Direct** option no longer works for external callers (gateway-only,
+   401 without the gateway secret). *(Optional, safer: menu → 🔑 Save API key privately… — the
+   key is kept in this script's Properties, not in the sheet.)*
 7. Type company domains in **Domains**, column A — one per row. These forms work:
    - `stripe.com`, `linear.app` — bare hostname
    - `https://www.tentree.com/pricing` — a URL is trimmed to its host (`www.tentree.com`)
@@ -141,8 +150,8 @@ menu → **Assign script** → `runDomainEnrich`. Click the button to run.
 
 | Cell | Default | What it does |
 | --- | --- | --- |
-| B2 | *(empty)* | API key — RapidAPI `x-rapidapi-key` or API.market `x-api-market-key` (not needed for Direct) |
-| B3 | RapidAPI | Marketplace dropdown: `RapidAPI`, `API.market` or `Direct` (hub, no key) |
+| B2 | *(empty)* | API key — RapidAPI `x-rapidapi-key` or API.market `x-api-market-key` (required — the hub's `Direct` mode is gateway-only now) |
+| B3 | RapidAPI | Marketplace dropdown: `RapidAPI` or `API.market` (`Direct` is gateway-only — direct hub calls return 401 `gateway_secret_required`) |
 | B4 | 5 | Domains per API call (1–5). 5 domains = 1 call |
 | B5 | TRUE | Include DNS & email records (`includeDns`): MX, gateways, SPF/DMARC/DKIM, DNS provider, CAA, SaaS signals |
 | B6 | TRUE | Include the TLS certificate (`includeTls`): issuer, expiry, days left |
@@ -233,11 +242,11 @@ domain) → Slack digest**.
    your API.market key.
 3. Delete the `x-rapidapi-host` header parameter from the HTTP Request node.
 
-**Using the Direct hub (no key)** — three edits:
-
-1. HTTP Request URL → `https://hub.celldc.top/apps/smart-data-api/v1/domain-enrich`
-2. In the **Domain Enrich** node set **Authentication → None** (no credential).
-3. Delete the `x-rapidapi-host` header parameter from the HTTP Request node.
+**Using the Direct hub** — no longer open to external callers: since 2026-12-28
+`/v1/domain-enrich` and `/v1/domain-enrich/sample` on `hub.celldc.top` need the gateway secret
+header (`x-api-market-gateway-secret`, or RapidAPI's `X-RapidAPI-Proxy-Secret`); without it the hub
+returns **HTTP 401 `gateway_secret_required`**. Use the RapidAPI or API.market gateway URL above, or
+the x402 alias `https://hub.celldc.top/apps/smart-data-api/x402/domain-enrich` ($0.01/call).
 
 **Note:** the workflow sends one HTTP request per run (up to 5 domains). The HTTP node is set to
 *Never Error* and "Clean fields" converts a failed call (e.g. 401 invalid key, 429 quota, 400
@@ -271,17 +280,14 @@ Full OpenAPI: `https://hub.celldc.top/apps/smart-data-api/openapi.json`
 `{"domains":["linear.app","stripe.com"],"includeAssets":true,"includeSubdomains":true,"maxSans":50}`
 or a single domain: `{"domain":"linear.app"}`.
 
-**Example (free sample, no key needed):**
+**Direct hub calls are gateway-only (since 2026-12-28).** Both `/v1/domain-enrich` and
+`/v1/domain-enrich/sample` answer **HTTP 401 `gateway_secret_required`** without the gateway secret
+header (`x-api-market-gateway-secret` for API.market, `X-RapidAPI-Proxy-Secret` for RapidAPI) — so
+external callers use the API.market or RapidAPI gateway URL above (sample path:
+`…/v1/domain-enrich/sample` with your `x-api-market-key`), or the x402 route below:
 
 ```bash
-# fixed domain linear.app, sample=true, costs 0 calls
-curl -s 'https://hub.celldc.top/apps/smart-data-api/v1/domain-enrich/sample'
-```
-
-**Direct hub (no key — same as Settings → Direct):**
-
-```bash
-curl -s 'https://hub.celldc.top/apps/smart-data-api/v1/domain-enrich?domains=linear.app,stripe.com&maxSans=10'
+curl -s 'https://hub.celldc.top/apps/smart-data-api/v1/domain-enrich/sample'   # → 401 gateway_secret_required without the gateway secret
 ```
 
 **Metered calls go through your marketplace key (RapidAPI — replace with your key):**
@@ -305,7 +311,7 @@ curl -s 'https://prod.api.market/api/v1/smart-data-api/b2b-domain-enrich-api/v1/
 
 **Response (trimmed from a real `/v1/domain-enrich/sample` response captured on v1.7.0 — for
 multi-domain calls read `results[]`; single-domain calls also mirror the first result at the top
-level; the live hub reports `version: "1.8.3"` and adds the SPF expansion fields above):**
+level; the live hub reports `version: "1.8.4"` and adds the SPF expansion fields above):**
 
 ```json
 {
@@ -398,7 +404,7 @@ The expansion is bounded (3-second sub-budget, 12 terms, memoised lookups, loop 
 so a hostile or broken SPF chain cannot stall the call. `expandSpf=false` (alias
 `includeSpfExpansion=false`) turns it off and returns the pre-1.8.3 `spf` object. The Google Sheets
 and n8n templates need no change — the existing SPF column keeps working, and the new fields are
-in the raw response (visible in `Direct` calls and any custom script).
+in the raw API response and any custom script).
 
 **Limits & behaviour**
 
@@ -420,7 +426,9 @@ in the raw response (visible in `Direct` calls and any custom script).
   never echoed (`verificationTokens` carries only `provider`, `category`, `recordPrefix`,
   `evidence`).
 - HTTP errors: `400 missing_domain` / `invalid_domain` / `too_many_domains`, `401` invalid API key
-  (marketplace gateway), `429` rate limit / monthly quota, `500` / `503` upstream unavailable.
+  (marketplace gateway) or `401 gateway_secret_required` (a headerless direct hub call — use the
+  API.market/RapidAPI gateway URL or x402), `429` rate limit / monthly quota, `500` / `503`
+  upstream unavailable.
   Per-domain errors appear inside `results[]` (`dns_lookup_failed`, `timeout`, `invalid_domain`, …)
   with `ok: false`.
 
@@ -430,7 +438,7 @@ in the raw response (visible in `Direct` calls and any custom script).
 
 | Symptom | Fix |
 | --- | --- |
-| `API key rejected (HTTP 401)` | Wrong key or wrong **Marketplace** selected in Settings!B3. RapidAPI keys go with RapidAPI, API.market keys with API.market, and Direct needs no key. Make sure you subscribed (free plan is enough) |
+| `API key rejected (HTTP 401)` | Wrong key or wrong **Marketplace** selected in Settings!B3. RapidAPI keys go with RapidAPI, API.market keys with API.market. `Direct` no longer works for external callers — the hub is gateway-only (`401 gateway_secret_required`). Make sure you subscribed (free plan is enough) |
 | `Rate limit or monthly quota reached (HTTP 429)` | You used the plan's monthly calls (free = 100). Wait for the reset or upgrade |
 | `Error: invalid_domain` | The API only accepts public hostnames — no IP addresses, `localhost`, `a..b` or `.local` / `.internal` names. Fix the domain in column A |
 | `Error: dns_lookup_failed` | The domain does not resolve (typo, or no DNS). Check the spelling; the message is in **Notes** |
@@ -453,8 +461,8 @@ in the raw response (visible in `Direct` calls and any custom script).
 | [`README.md`](README.md) | This guide |
 
 Nothing secret is stored in these files: the Apps Script reads the key from your own sheet or
-Script Properties, and the n8n workflow uses an n8n credential (or no credential at all for
-Direct).
+Script Properties, and the n8n workflow uses an n8n credential (the hub's `Direct` mode is
+gateway-only now, so use the RapidAPI or API.market credential).
 
 ## Related
 
@@ -464,7 +472,7 @@ Direct).
   pay-per-call alias at `/x402/domain-enrich` ($0.01).
 - RapidAPI: <https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/b2b-domain-enrichment-tech-stack-spy-api1>
 - API.market: <https://api.market/store/smart-data-api> (product slug `b2b-domain-enrich-api` — In Review)
-- Free sample (no key): `https://hub.celldc.top/apps/smart-data-api/v1/domain-enrich/sample`
+- Free sample (gateway-only since 2026-12-28 — 401 `gateway_secret_required` without the gateway secret): `https://hub.celldc.top/apps/smart-data-api/v1/domain-enrich/sample`
 - Apify Actor 15 (private queue): `kgy7247/domain-enrich`
 - More no-code templates: [`nocode-templates/`](../README.md) — Shopify Store Spy, ATS Job Signals,
   US Market SEC & Macro Feed

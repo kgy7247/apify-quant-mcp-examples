@@ -26,7 +26,7 @@ headless browser or API key.
 > The feature shipped in Smart Data API **v1.8.0**; since **v1.8.3** the reader also negotiates
 > native Markdown (`Accept: text/markdown` → `sourceFormat: "markdown"`, `metadata.frontmatter`,
 > `preferMarkdown` — see [Native Markdown negotiation](#native-markdown-negotiation-v183)) and the
-> live hub reports `version: 1.8.3`; it is
+> live hub reports `version: 1.8.4`; it is
 > also **Apify Actor 17** `kgy7247/web-reader` (private queue) and the x402 alias
 > `/x402/web-reader` ($0.01 USDC on Base).
 
@@ -345,7 +345,7 @@ curl -s 'https://prod.api.market/api/v1/smart-data-api/web-reader-api/v1/web-rea
 `https://hub.celldc.top/apps/smart-data-api/.well-known/x402`.
 
 **Response (trimmed from a real `/v1/web-reader/sample` response, 2026-12-22 03:28 KST, v1.8.0 — long
-text fields shortened; the live hub reports `version: "1.8.3"` with `sourceFormat` / `contentType` / `page.markdownNegotiated` / `metadata.frontmatter` added, see above):**
+text fields shortened; the live hub reports `version: "1.8.4"` with `sourceFormat` / `contentType` / `page.markdownNegotiated` / `metadata.frontmatter` added, see above):**
 
 ```json
 {
