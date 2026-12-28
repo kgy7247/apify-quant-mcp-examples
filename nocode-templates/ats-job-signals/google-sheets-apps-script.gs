@@ -21,7 +21,7 @@
  *   • RapidAPI  — https://rapidapi.com/김건엽/api/ats-job-signals-hiring-feed-api
  *                 (free BASIC plan: 100 requests/month; header x-rapidapi-key)
  *   • API.market — https://api.market/store/smart-data-api
- *                 (header x-api-market-key; product slug ats-job-signals-api — listing in review)
+ *                 (header x-api-market-key; product slug ats-job-signals-api — Live on API.market)
  *
  * Free sample test
  *   Menu → 🧪 Free sample test (no API key) calls the public sample

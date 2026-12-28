@@ -132,9 +132,8 @@ Pick one route — the templates support all three, and you can switch any time 
 key from the API playground / *My Apps* (the `x-rapidapi-key` value).
 
 **API.market steps** — open the store → *SaaS Pricing & Changelog Monitor API* product → subscribe
-→ copy your key (`x-api-market-key`). *(The API.market product page goes live once the listing is
-approved — it is currently **In Review**; the API itself is already live on RapidAPI and on the
-public hub.)*
+→ copy your key (`x-api-market-key`). *(Live on API.market; the same API is also live on
+RapidAPI and on the public hub.)*
 
 **Direct steps** — nothing to sign up: pick `Direct` in **Settings!B3** (Apps Script) or set the
 n8n HTTP node's Authentication to *None* (edits below). The public hub answers keyless calls to
@@ -510,8 +509,9 @@ Direct).
 - API hub: `https://hub.celldc.top/apps/smart-data-api` — OpenAPI at `/openapi.json`, x402
   pay-per-call alias at `/x402/saas-monitor` ($0.01).
 - RapidAPI: <https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/saas-pricing-changelog-monitor-api>
-- API.market: <https://api.market/store/smart-data-api> (product slug `saas-monitor-api` — In Review)
+- API.market: <https://api.market/store/smart-data-api> (product slug `saas-monitor-api` — Live)
 - Free sample (no key): `https://hub.celldc.top/apps/smart-data-api/v1/saas-monitor/sample`
 - Apify Actor 16 (private queue)
 - More no-code templates: [`nocode-templates/`](../README.md) — Shopify Store Spy, ATS Job Signals,
-  US Market SEC & Macro Feed, B2B Domain Enrichment & Tech-Stack Spy
+  US Market SEC & Macro Feed, B2B Domain Enrichment & Tech-Stack Spy, AI Agent Web Reader &
+  llms.txt Parser

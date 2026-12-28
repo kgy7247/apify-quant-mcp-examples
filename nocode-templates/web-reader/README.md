@@ -131,9 +131,8 @@ Pick one route — the templates support all three, and you can switch any time 
 your key from the API playground / *My Apps* (the `x-rapidapi-key` value).
 
 **API.market steps** — open the store → *AI Agent Web Reader & llms.txt Parser API* product →
-subscribe (Free Trial or Basic) → copy your key (`x-api-market-key`). *(The API.market product
-page goes live once the listing is approved — it is currently **In Review**; the API itself is
-already live on RapidAPI and on the public hub.)*
+subscribe (Free Trial or Basic) → copy your key (`x-api-market-key`). *(Live on API.market; the
+same API is also live on RapidAPI and on the public hub.)*
 
 **Direct steps** — nothing to sign up: pick `Direct` in **Settings!B3** (Apps Script) or set the
 n8n HTTP node's Authentication to *None* (edits below). The public hub answers keyless calls to
@@ -432,8 +431,9 @@ By default (`preferMarkdown: true`) the reader asks the site for Markdown first:
 - **HTML answers keep the old path** (`sourceFormat: "html"`, JSON-LD parsed, …), so a site that
   ignores `Accept: text/markdown` returns exactly what it did before, plus the added
   `sourceFormat` / `contentType` / `page.markdownNegotiated` keys.
-- The fixed `/v1/web-reader/sample` (`https://apify.com/`) is a live 1.8.3 capture too:
-  `sourceFormat: "markdown"`, `metadata.frontmatter: null` (that page has no frontmatter), 11 headings.
+- The fixed `/v1/web-reader/sample` (`https://apify.com/`) is a live capture too (still
+  `sourceFormat: "markdown"`, `metadata.frontmatter: null` — that page has no frontmatter — and 11
+  headings, as of the 1.8.4 hub on 2026-12-29).
 - `preferMarkdown: false` restores the pre-1.8.3 HTML-only Accept header (`sourceFormat: "html"`).
 
 **Limits & behaviour**
@@ -518,7 +518,7 @@ Direct).
 - API hub: `https://hub.celldc.top/apps/smart-data-api` — OpenAPI at `/openapi.json`, x402
   pay-per-call alias at `/x402/web-reader` ($0.01).
 - RapidAPI: <https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/ai-agent-web-reader-llms-txt-parser-api>
-- API.market: <https://api.market/store/smart-data-api> (product slug `web-reader-api` — In Review)
+- API.market: <https://api.market/store/smart-data-api> (product slug `web-reader-api` — Live)
 - Free sample (no key): `https://hub.celldc.top/apps/smart-data-api/v1/web-reader/sample`
 - Apify Actor 17 `kgy7247/web-reader` (private queue)
 - More no-code templates: [`nocode-templates/`](../README.md) — Shopify Store Spy, ATS Job Signals,

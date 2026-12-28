@@ -22,7 +22,7 @@
  *   • RapidAPI  — https://rapidapi.com/김건엽/api/ai-agent-web-reader-llms-txt-parser-api
  *                 (free BASIC plan: 100 requests/month; header x-rapidapi-key)
  *   • API.market — https://api.market/store/smart-data-api
- *                 (header x-api-market-key; product slug web-reader-api — listing in review)
+ *                 (header x-api-market-key; product slug web-reader-api — Live on API.market)
  *   • Direct     — https://hub.celldc.top/apps/smart-data-api
  *                 (the public hub needs no API key)
  *

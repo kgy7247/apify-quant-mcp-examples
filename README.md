@@ -1,8 +1,10 @@
 # apify-quant-mcp-examples
 
-Runnable examples for a set of **crypto / equity market-data Actors on Apify** — squeeze and
-funding scanners, Hyperliquid whale tracking, DexScreener rug-risk screening, liquidation
-clusters, SEC Form 4 insider buying, prediction-market (Polymarket × Kalshi) arbitrage, a macro
+Runnable examples for a set of **crypto / equity market-data and Korean local-data Actors on
+Apify** — a Bollinger / volatility squeeze scanner, Hyperliquid whale tracking & funding-rate
+scanner, DexScreener new-pairs rug-risk screening, a crypto liquidation map / liquidation
+heatmap alternative, Naver Place & Naver Map (네이버 플레이스 · 네이버 지도) Korean local business
+leads, SEC Form 4 insider buying, prediction-market (Polymarket × Kalshi) arbitrage, a macro
 economic-calendar guard, a US Congress stock-trades feed, a GitHub trending star-velocity
 scanner, SEC 13F institutional flows and a package slopsquat verdict.
 
@@ -12,10 +14,14 @@ strategy loop, n8n, Claude Desktop, Cursor, or any other MCP client.
 
 **What is live right now**
 
-- **Apify Store, public (1–5):** `crypto-futures-squeeze-scanner`, `naver-place-scraper`,
-  `hyperliquid-whale-funding-scanner`, `dexscreener-momentum-rug-scanner`,
-  `crypto-liquidation-cluster-scanner` — the market-data Actors are also on **RapidAPI** and
-  pay-per-call **x402** (below; `naver-place-scraper` is live as the Naver Place RapidAPI product).
+- **Apify Store, public (1–5)** — builds **0.1.9 · 1.0.9 · 1.0.8 · 1.0.13 · 1.0.10** (deployed
+  2026-12-28): `crypto-futures-squeeze-scanner` (Bollinger / volatility squeeze scanner),
+  `naver-place-scraper` (네이버 플레이스 · 네이버 지도 search results → Korean local business leads),
+  `hyperliquid-whale-funding-scanner` (Hyperliquid whale tracker · funding rate scanner),
+  `dexscreener-momentum-rug-scanner` (DexScreener new pairs · rug score),
+  `crypto-liquidation-cluster-scanner` (liquidation map · liquidation heatmap alternative) — the
+  market-data Actors are also on **RapidAPI** and pay-per-call **x402** (below;
+  `naver-place-scraper` is live as the Naver Place RapidAPI product).
 - **RapidAPI, 9 products, Public/Live:** [Crypto Market & Whale Intelligence API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/crypto-market-whale-intelligence-api) ·
   [US Market, SEC & Macro Feed API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/us-market-sec-macro-feed-api) ·
   [Developer & Package Security API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/developer-package-security-api) ·
@@ -110,10 +116,11 @@ strategy loop, n8n, Claude Desktop, Cursor, or any other MCP client.
 
 | # | Actor | What one row is | Price | Status |
 | --- | --- | --- | --- | --- |
-| 1 | [crypto-futures-squeeze-scanner](https://apify.com/kgy7247/crypto-futures-squeeze-scanner) | one symbol × exchange: Bollinger squeeze percentile, funding rate + APR, open interest & 24h OI change, ATR, Donchian breakout | $0.001 start + **$0.015 / row** (min cap $0.02) | live |
-| 3 | [hyperliquid-whale-funding-scanner](https://apify.com/kgy7247/hyperliquid-whale-funding-scanner) | `whale_position` (a leaderboard wallet's open position), `market_funding` (HL vs Binance vs Bybit APR + arb spread), `whale_consensus` | $0.001 start + **$0.015 / row** (min cap $0.03) | live |
-| 4 | [dexscreener-momentum-rug-scanner](https://apify.com/kgy7247/dexscreener-momentum-rug-scanner) | one DEX pair: price, liquidity, volume windows, buy/sell flow, pair age, boosts and a 0–100 **rug-risk score** with per-factor evidence | $0.001 start + **$0.02 / row** (min cap $0.03) | live |
-| 5 | [crypto-liquidation-cluster-scanner](https://apify.com/kgy7247/crypto-liquidation-cluster-scanner) | `liquidation_summary` (incl. `liquidationPctOfOpenInterest`, long / short — liquidation USD as % of open interest), `liquidation_cluster` (estimated/confirmed liquidation zones), `exchange_liquidation`, `liquidation_print` | $0.001 start + **$0.02 / row** (min cap $0.03) | live |
+| 1 | [crypto-futures-squeeze-scanner](https://apify.com/kgy7247/crypto-futures-squeeze-scanner) | one symbol × exchange: Bollinger squeeze percentile (Bollinger / volatility squeeze scanner), funding rate + APR, open interest & 24h OI change, ATR, Donchian breakout | $0.001 start + **$0.015 / row** (min cap $0.02) | live |
+| 2 | [naver-place-scraper](https://apify.com/kgy7247/naver-place-scraper) | one business from a 네이버 플레이스 / 네이버 지도 (Naver Place / Naver Map) search: name, category, road & lot address, phone, visitor & blog review counts, rating, GPS, booking link | $0.001 start + **$0.005 / row** (min cap $0.01) | live |
+| 3 | [hyperliquid-whale-funding-scanner](https://apify.com/kgy7247/hyperliquid-whale-funding-scanner) | `whale_position` (a leaderboard wallet's open position), `market_funding` (Hyperliquid funding rate, APR vs Binance / Bybit + arb spread), `whale_consensus` | $0.001 start + **$0.015 / row** (min cap $0.03) | live |
+| 4 | [dexscreener-momentum-rug-scanner](https://apify.com/kgy7247/dexscreener-momentum-rug-scanner) | one DEX pair (DexScreener new pairs, boosts or token search): price, liquidity, volume windows, buy/sell flow, pair age, boosts and a 0–100 **rug-risk score** with per-factor evidence | $0.001 start + **$0.02 / row** (min cap $0.03) | live |
+| 5 | [crypto-liquidation-cluster-scanner](https://apify.com/kgy7247/crypto-liquidation-cluster-scanner) | crash-zone row (liquidation map / liquidation heatmap alternative): `liquidation_summary` (incl. `liquidationPctOfOpenInterest`, long / short — liquidation USD as % of open interest), `liquidation_cluster` (estimated/confirmed liquidation zones), `exchange_liquidation`, `liquidation_print` | $0.001 start + **$0.02 / row** (min cap $0.03) | live |
 | 6 | `kgy7247/sec-form4-insider-trading-feed` | one SEC Form 4 line: insider, role, code, shares, price, value, 10b5-1 flag, lateness, signal score — plus `insider_cluster` rows | $0.001 start + **$0.005 / row** | not listed — live on RapidAPI `/v1/sec-form4` and x402 `/x402/sec-form4` |
 | 7 | `kgy7247/polymarket-kalshi-arb-scanner` | one matched Polymarket × Kalshi pair: 0–100 match confidence, the hedge side, gross and net spread after fees, liquidity and both market links — plus `unmatched_market` rows | $0.001 start + **$0.003 / row** | not listed — not hosted (Polymarket blocked from the phone node) |
 | 8 | `kgy7247/macro-economic-calendar-guard` | one release: `minutesUntil`, a ±N-minute High-impact risk window, `PAUSE_NEW_ENTRIES` / `CAUTION` / `NORMAL`, beat/miss surprise — plus a `surprise_index` row per currency | $0.001 start + **$0.0015 / row** | not listed — live on RapidAPI `/v1/macro-calendar` and x402 `/x402/macro-calendar` |
