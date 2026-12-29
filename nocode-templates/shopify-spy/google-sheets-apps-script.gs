@@ -20,10 +20,22 @@
  *   • API.market — https://api.market/store/smart-data-api
  *                 (header x-api-market-key; product slug shopify-store-spy-api)
  *
- * Free sample test
- *   Menu → 🧪 Free sample test (no API key) calls the public sample
- *   endpoint (fixed store www.tentree.com, 5 products) and fills the
- *   sheets so you can see the output before subscribing. It costs 0 calls.
+ * Gateway-only since Smart Data API v1.8.4 (2026-12-29 guard expansion)
+ *   The hub's /v1/shopify-spy and /v1/shopify-spy/sample routes on
+ *   https://hub.celldc.top/apps/smart-data-api only accept requests that come
+ *   through the API.market or RapidAPI gateway. A direct hub call without the
+ *   gateway secret answers HTTP 401 gateway_secret_required, so this template
+ *   never calls the hub directly: pick RapidAPI or API.market in Settings!B3
+ *   and enter your key. No subscription? Pay per call at
+ *   https://hub.celldc.top/apps/smart-data-api/x402/shopify-spy
+ *   ($0.01 USDC on Base; needs an x402-capable client — not wired in here).
+ *
+ * Sample test
+ *   Menu → 🧪 Sample test (fixed www.tentree.com) calls your marketplace
+ *   gateway's /v1/shopify-spy/sample path with your key (fixed store
+ *   www.tentree.com, 5 products) and fills the sheets so you can see the
+ *   output. It is a normal gateway request, so it may count against your
+ *   plan's quota.
  *
  * Security
  *   Nothing secret is stored in this file. The key lives only in your
@@ -37,7 +49,8 @@ var SETTINGS_SHEET = 'Settings';
 var STORES_SHEET = 'Stores';
 var PRODUCTS_SHEET = 'Products';
 
-var FREE_SAMPLE_URL = 'https://hub.celldc.top/apps/smart-data-api/v1/shopify-spy/sample';
+var SPY_PATH = '/v1/shopify-spy';
+var SAMPLE_PATH = '/v1/shopify-spy/sample'; // gateway-only since the 2026-12-29 guard — called via the selected marketplace
 var KEY_PROPERTY = 'SHOPIFY_SPY_API_KEY';
 
 var PROVIDERS = {
@@ -112,7 +125,7 @@ function onOpen() {
     .createMenu('🛍️ Shopify Spy')
     .addItem('1. Set up sheets (first time)', 'setupShopifySpy')
     .addItem('▶ Run Shopify Spy', 'runShopifySpy')
-    .addItem('🧪 Free sample test (no API key)', 'runShopifySpySample')
+    .addItem('🧪 Sample test (fixed www.tentree.com)', 'runShopifySpySample')
     .addItem('🔑 Save API key privately…', 'saveApiKeyPrivately')
     .addItem('Clear results', 'clearShopifySpyResults')
     .addToUi();
@@ -171,8 +184,8 @@ function styleHeader_(sheet, headers) {
 function initSettingsSheet_(sheet) {
   var rows = [
     ['Shopify Store Spy — Settings', '', ''],
-    ['API key', '', 'Paste your RapidAPI (x-rapidapi-key) or API.market (x-api-market-key) key for the Marketplace you pick below. Leave it blank to try the free sample test.'],
-    ['Marketplace', 'RapidAPI', 'RapidAPI or API.market (choose from the dropdown).'],
+    ['API key', '', 'Paste your RapidAPI (x-rapidapi-key) or API.market (x-api-market-key) key for the Marketplace you pick below. Required — the hub is gateway-only since Smart Data API v1.8.4 (direct calls answer HTTP 401 gateway_secret_required).'],
+    ['Marketplace', 'RapidAPI', 'RapidAPI or API.market gateway (choose from the dropdown). Direct hub calls are closed — gateway-only since v1.8.4, HTTP 401 gateway_secret_required. Pay-per-call without a subscription: https://hub.celldc.top/apps/smart-data-api/x402/shopify-spy ($0.01 USDC on Base).'],
     ['Max products to analyze (1–250)', 100, 'Catalog sample size per store. 100 keeps responses fast (max 250).'],
     ['Include tech stack (TRUE/FALSE)', true, 'Installed apps & marketing pixels (Klaviyo, Yotpo, Meta Pixel …).'],
     ['Include contacts (TRUE/FALSE)', true, 'PII-filtered official business emails & social links.'],
@@ -183,9 +196,9 @@ function initSettingsSheet_(sheet) {
     ['HOW TO USE', '', ''],
     ['1', 'Paste your API key in cell B2 (yellow cell) — or use the menu: 🔑 Save API key privately…', ''],
     ['2', 'Type Shopify domains in the Stores sheet, column A (e.g. www.allbirds.com or https://www.allbirds.com).', ''],
-    ['3', 'Menu: 🛍️ Shopify Spy → ▶ Run Shopify Spy. No key yet? Run 🧪 Free sample test (no API key).', ''],
+    ['3', 'Menu: 🛍️ Shopify Spy → ▶ Run Shopify Spy. Want to preview first? 🧪 Sample test (fixed www.tentree.com) uses the same key.', ''],
     ['Note', 'Each API call covers up to 5 domains. Free BASIC plan = 100 calls/month → up to 500 domains/month.', ''],
-    ['Note', 'The free sample test calls the public sample endpoint (fixed store www.tentree.com, 5 products) and costs 0 calls.', ''],
+    ['Note', 'The sample test calls your marketplace gateway\'s /v1/shopify-spy/sample path (fixed store www.tentree.com, 5 products) with your key — a normal gateway request that may count against your plan. The hub URL called directly answers HTTP 401 gateway_secret_required.', ''],
     ['Note', 'Prices are in the store presentment currency for the request region (Shopify Markets may localise prices per country). Check the Currency column.', ''],
     ['Last run', '', '']
   ];
@@ -200,6 +213,7 @@ function initSettingsSheet_(sheet) {
     .requireValueInList(['RapidAPI', 'API.market'], true)
     .build();
   sheet.getRange('B3').setDataValidation(providerRule);
+  sheet.getRange('B3').setNote('Pick RapidAPI or API.market. The hub is gateway-only since Smart Data API v1.8.4 — a direct hub call answers HTTP 401 gateway_secret_required.');
   sheet.getRange('B4').setDataValidation(
     SpreadsheetApp.newDataValidation().requireNumberBetween(1, 250).build()
   );
@@ -324,9 +338,10 @@ function runShopifySpy() {
     var settings = readSettings_(sheets.settings);
     if (!settings.apiKey) {
       throw new Error(
-        'No API key yet. Paste your RapidAPI or API.market key into Settings!B2, ' +
-        'or use menu → 🔑 Save API key privately… ' +
-        'To see the output first, run menu → 🧪 Free sample test (no API key).'
+        'No API key yet. Paste your RapidAPI (x-rapidapi-key) or API.market (x-api-market-key) key into Settings!B2 ' +
+        'for the Marketplace picked in Settings!B3, or use menu → 🔑 Save API key privately… ' +
+        'The hub is gateway-only (no keyless Direct mode since Smart Data API v1.8.4). ' +
+        'Free plans: RapidAPI BASIC (100 requests/month) or API.market Free Trial.'
       );
     }
 
@@ -453,18 +468,28 @@ function runShopifySpy() {
 }
 
 /**
- * Menu: 🧪 Free sample test (no API key)
- * Calls the public sample endpoint (fixed store www.tentree.com, 5 products),
- * writes one row in Stores + its products in Products. Costs 0 API calls.
+ * Menu: 🧪 Sample test (fixed www.tentree.com)
+ * Calls your marketplace gateway's /v1/shopify-spy/sample path with the key
+ * from Settings (fixed store www.tentree.com, 5 products), writes one row in
+ * Stores + its products in Products. The hub is gateway-only since the
+ * 2026-12-29 guard expansion (Smart Data API v1.8.4), so the sample goes
+ * through RapidAPI or API.market exactly like a normal call (a direct hub call
+ * without the gateway secret would answer HTTP 401 gateway_secret_required —
+ * this function never calls the hub directly).
  */
 function runShopifySpySample() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheets = ensureSheets_(ss);
   try {
-    SpreadsheetApp.getActiveSpreadsheet().toast('Loading the free sample…', '🛍️ Shopify Spy', 10);
-    var resp = fetchJson_(FREE_SAMPLE_URL, {});
+    var settings = readSettings_(sheets.settings);
+    var provider = PROVIDERS[settings.providerKey] || PROVIDERS.rapidapi;
+    if (!settings.apiKey) {
+      throw new Error(sampleNeedsKeyMessage_());
+    }
+    SpreadsheetApp.getActiveSpreadsheet().toast('Loading the sample (fixed www.tentree.com)…', '🛍️ Shopify Spy', 10);
+    var resp = callApi_(provider, settings, SAMPLE_PATH);
     if (resp.code !== 200 || !resp.body || resp.body.ok !== true) {
-      throw new Error('Free sample failed: ' + apiErrorMessage_(resp, { providerKey: 'rapidapi' }));
+      throw new Error('Sample call failed: ' + apiErrorMessage_(resp, settings));
     }
     var body = resp.body;
     var result = (Array.isArray(body.results) && body.results[0]) || body;
@@ -483,8 +508,8 @@ function runShopifySpySample() {
     }
 
     var out = storeRow_(domain, result, body.complete !== false, body.warnings || [], now);
-    out[1] = 'OK (free sample)';
-    out[22] = trimNote_(out[22] + ' Sample endpoint: fixed store www.tentree.com, 5 products, no API key needed.');
+    out[1] = 'OK (sample)';
+    out[22] = trimNote_(out[22] + ' Sample endpoint: fixed store www.tentree.com, 5 products, called through the ' + provider.label + ' gateway.');
     sheets.stores.getRange(targetRow, STORE_FIRST_COL, 1, STORE_COL_COUNT).setValues([out]);
 
     var productRows = [];
@@ -493,13 +518,13 @@ function runShopifySpySample() {
     }
     var productCount = writeProductRows_(sheets.products, productRows);
 
-    var summary = now + ' — free sample loaded for ' + domain + ' at Stores row ' + targetRow +
-      ' (' + productCount + ' product row(s), 0 API calls used).';
+    var summary = now + ' — sample loaded for ' + domain + ' at Stores row ' + targetRow +
+      ' (' + productCount + ' product row(s), 1 ' + provider.label + ' gateway request).';
     writeLastRun_(summary);
-    SpreadsheetApp.getActiveSpreadsheet().toast(summary, '✅ Free sample loaded', 15);
+    SpreadsheetApp.getActiveSpreadsheet().toast(summary, '✅ Sample loaded', 15);
   } catch (err) {
     var message = err && err.message ? err.message : String(err);
-    try { SpreadsheetApp.getUi().alert('Shopify Spy free sample: ' + message); } catch (e) {}
+    try { SpreadsheetApp.getUi().alert('Shopify Spy sample: ' + message); } catch (e) {}
   }
 }
 
@@ -570,6 +595,18 @@ function fetchJson_(url, headers) {
   return { code: code, body: body, text: text };
 }
 
+function callApi_(provider, settings, pathAndQuery) {
+  var url = provider.baseUrl + pathAndQuery;
+  var headers = {};
+  if (provider.keyHeader && settings.apiKey) headers[provider.keyHeader] = settings.apiKey;
+  if (provider.hostHeader && provider.host) headers[provider.hostHeader] = provider.host;
+  try {
+    return fetchJson_(url, headers);
+  } catch (netErr) {
+    return { code: 0, body: null, text: String(netErr && netErr.message ? netErr.message : netErr) };
+  }
+}
+
 function callShopifySpy_(domains, settings) {
   var provider = PROVIDERS[settings.providerKey] || PROVIDERS.rapidapi;
   var params = [
@@ -580,25 +617,35 @@ function callShopifySpy_(domains, settings) {
     'includeContacts=' + (settings.includeContacts ? 'true' : 'false'),
     'sortBy=' + encodeURIComponent(settings.sortBy || 'default')
   ];
-  var url = provider.baseUrl + '/v1/shopify-spy?' + params.join('&');
-  var headers = {};
-  headers[provider.keyHeader] = settings.apiKey;
-  if (provider.hostHeader && provider.host) headers[provider.hostHeader] = provider.host;
-  try {
-    return fetchJson_(url, headers);
-  } catch (netErr) {
-    return { code: 0, body: null, text: String(netErr && netErr.message ? netErr.message : netErr) };
-  }
+
+  return callApi_(provider, settings, SPY_PATH + '?' + params.join('&'));
+}
+
+function sampleNeedsKeyMessage_() {
+  return 'The sample endpoint is gateway-only now (Smart Data API v1.8.4): it needs your RapidAPI or API.market key just like a normal call. ' +
+    'Paste your key in Settings!B2 (or menu → 🔑 Save API key privately…) and pick the matching Marketplace in Settings!B3. ' +
+    'Free plans: RapidAPI BASIC (100 requests/month) or API.market Free Trial. ' +
+    'Pay per call without a key: https://hub.celldc.top/apps/smart-data-api/x402/shopify-spy ($0.01 USDC on Base).';
 }
 
 function apiErrorMessage_(resp, settings) {
   var provider = PROVIDERS[settings.providerKey] || PROVIDERS.rapidapi;
   var detail = '';
+  var code = '';
   if (resp && resp.body) {
-    if (resp.body.error && resp.body.error.message) detail = resp.body.error.message;
-    else if (resp.body.message) detail = resp.body.message;
+    if (resp.body.error) {
+      if (resp.body.error.code) code = resp.body.error.code;
+      if (resp.body.error.message) detail = resp.body.error.message;
+      else if (typeof resp.body.error === 'string') detail = resp.body.error;
+    }
+    if (!detail && resp.body.message) detail = resp.body.message;
   }
   if (!detail && resp && resp.text) detail = String(resp.text).slice(0, 200);
+  if (code === 'gateway_secret_required') {
+    return 'The shopify-spy hub routes are gateway-only (Smart Data API v1.8.4): a direct call without the gateway secret returns HTTP 401 gateway_secret_required. ' +
+      'Use the RapidAPI or API.market gateway URL with your key (Settings!B3 = RapidAPI or API.market, key in Settings!B2), ' +
+      'or pay per call at https://hub.celldc.top/apps/smart-data-api/x402/shopify-spy ($0.01 USDC on Base).';
+  }
   if (resp.code === 401 || resp.code === 403) {
     return 'API key rejected (HTTP ' + resp.code + '). Check the key for ' + provider.label +
       ' in Settings!B2 or save it again via 🔑 Save API key privately… — ' + detail;

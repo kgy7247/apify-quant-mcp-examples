@@ -10,7 +10,9 @@ sheet:
   and schema.org types), an **`/llms.txt` probe** (AI-readiness signal), the content link count,
   published / modified dates and the **cleaned Markdown body** itself. Every schema.org JSON-LD
   item gets a row on the **JSON_LD** sheet, and every content link gets a row on the **Links**
-  sheet. Includes a **free sample test mode** (no API key) and an optional **Slack summary**.
+  sheet. Includes a **sample test mode** that calls your marketplace gateway's
+  `/v1/web-reader/sample` path with your key (the hub is gateway-only — see below) and an
+  optional **Slack summary**.
 - **`n8n-web-reader-workflow.json`** — n8n. **Manual / Schedule / Webhook** trigger → Config
   (URLs + options) → Prepare targets (normalize, validate, dedupe) → HTTP Request (one call per
   URL) → Clean fields → **Google Sheets** row per URL → **Slack digest**.
@@ -20,9 +22,11 @@ No code, no browser, no server. It reads **public, keyless pages only** — one 
 headless browser or API key.
 
 > The same API is sold on **RapidAPI** and **API.market** (below). A free plan gives you
-> **100 calls/month**, and **one call reads one URL**. You can also call the public hub directly
-> with no key at all (the **Direct** option). A free sample endpoint needs no key:
-> `https://hub.celldc.top/apps/smart-data-api/v1/web-reader/sample` (fixed page `https://apify.com/`).
+> **100 calls/month**, and **one call reads one URL**. The hub's `/v1/web-reader` and
+> `/v1/web-reader/sample` paths are **gateway-only since the 2026-12-29 guard expansion
+> (Smart Data API v1.8.4)**: a direct call without the gateway secret answers **HTTP 401
+> `gateway_secret_required`**, so use RapidAPI or API.market with your key (the `Direct` option was
+> removed).
 > The feature shipped in Smart Data API **v1.8.0**; since **v1.8.3** the reader also negotiates
 > native Markdown (`Accept: text/markdown` → `sourceFormat: "markdown"`, `metadata.frontmatter`,
 > `preferMarkdown` — see [Native Markdown negotiation](#native-markdown-negotiation-v183)) and the
@@ -35,13 +39,13 @@ headless browser or API key.
 ## What you get (one row per URL)
 
 Values below are from real responses on **2026-12-22 03:28–03:29 KST** — the `/v1/web-reader/sample`
-response (fixed page `https://apify.com/`) and a live Direct call
+response (fixed page `https://apify.com/`) and a live call
 (`GET /v1/web-reader?url=https://linear.app&maxChars=4000&includeLinks=true`). Pages change every day.
 
-| Column | Example (`apify.com`, free sample) | Example (`linear.app`, live) | Meaning |
+| Column | Example (`apify.com`, sample) | Example (`linear.app`, live) | Meaning |
 | --- | --- | --- | --- |
 | URL | `https://apify.com/` | `linear.app` | What you typed in column A (path and query are kept; `http://`, `#hash` and capitals in the host are normalized for the call) |
-| Status | OK (free sample) | OK | `OK`, `OK (truncated)`, `OK (partial)`, `OK (free sample)` or `Error: <code>` |
+| Status | OK (sample) | OK | `OK`, `OK (truncated)`, `OK (partial)`, `OK (sample)` or `Error: <code>` |
 | Final URL | https://apify.com/ | https://linear.app/ | `page.finalUrl` after redirects (max 3, re-validated every hop) |
 | HTTP | 200 | 200 | `page.httpStatus` of the target page |
 | Title | Apify: Marketplace of ready-to-run tools for AI | Linear – Plan, build, and review software | `metadata.title` |
@@ -91,7 +95,7 @@ The Google Sheets template also writes two helper tabs:
 - `OK (truncated)` — the Markdown was cut at `maxChars` (`markdown.truncated = true`,
   `originalCharCount` kept in the JSON; the notice is in **Notes**)
 - `OK (partial)` — `complete=false`: the ~24-second budget was reached — retry later
-- `OK (free sample)` — row written by the free sample test (`https://apify.com/`, 0 calls)
+- `OK (sample)` — row written by the sample test (`https://apify.com/`, 1 gateway request through your own marketplace key)
 - `Error: <code>` — the call failed (`blocked_host`, `invalid_url`, `missing_url`,
   `upstream_http_error`, `dns_lookup_failed`, `dns_timeout`, `timeout`, `deadline_exceeded`,
   `unsupported_content_type`, `HTTP 502`, `HTTP 401`, `HTTP 429`, …); the message is in **Notes**
@@ -116,32 +120,42 @@ The Google Sheets template also writes two helper tabs:
 
 ## 1. Get an API key (2 minutes, free tier)
 
-Pick one route — the templates support all three, and you can switch any time in **Settings!B3**
-(Apps Script) or with the edits in the n8n sticky note.
+Pick **RapidAPI** or **API.market** — you can switch any time in **Settings!B3**
+(Apps Script) or with the edits in the n8n sticky note. (The Apps Script dropdown offers only
+RapidAPI and API.market — the `Direct` option was removed because the hub is gateway-only since
+Smart Data API v1.8.4; a sheet still set to `Direct` shows a clear gateway-only error without
+making the call.)
 
-| | RapidAPI | API.market | Direct (hub) |
+| | RapidAPI | API.market | Direct (hub) — gateway-only |
 | --- | --- | --- | --- |
 | Product | [AI Agent Web Reader & llms.txt Parser API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/ai-agent-web-reader-llms-txt-parser-api) | [Smart Data API store](https://api.market/store/smart-data-api) · product slug `web-reader-api` | `https://hub.celldc.top/apps/smart-data-api` |
-| Free plan | **BASIC $0** — 100 requests/month | **Free Trial $0** — 100 calls, 7 days | no key, no signup |
+| Free plan | **BASIC $0** — 100 requests/month | **Free Trial $0** — 100 calls, 7 days | not open — 401 `gateway_secret_required` without the gateway secret |
 | Paid plans | PRO $9.99 / 2,500 · ULTRA $29.99 / 15,000 · MEGA $79.99 / 100,000 | Basic $9 / 2,000 · Pro $29 / 15,000 · Mega $79 / 100,000 | — |
-| Key header | `x-rapidapi-key` (plus `x-rapidapi-host`) | `x-api-market-key` | — (no auth header) |
-| Gateway URL | `https://ai-agent-web-reader-llms-txt-parser-api.p.rapidapi.com/v1/web-reader` | `https://prod.api.market/api/v1/smart-data-api/web-reader-api/v1/web-reader` | `https://hub.celldc.top/apps/smart-data-api/v1/web-reader` |
+| Key header | `x-rapidapi-key` (plus `x-rapidapi-host`) | `x-api-market-key` | `x-api-market-gateway-secret` or `X-RapidAPI-Proxy-Secret` (hub gateways only) |
+| Gateway URL | `https://ai-agent-web-reader-llms-txt-parser-api.p.rapidapi.com/v1/web-reader` | `https://prod.api.market/api/v1/smart-data-api/web-reader-api/v1/web-reader` | `https://hub.celldc.top/apps/smart-data-api/v1/web-reader` (gateway-only — external callers use RapidAPI, API.market or x402) |
 
 **RapidAPI steps** — open the product page → *Subscribe to Test* → pick **BASIC (free)** → copy
 your key from the API playground / *My Apps* (the `x-rapidapi-key` value).
 
 **API.market steps** — open the store → *AI Agent Web Reader & llms.txt Parser API* product →
 subscribe (Free Trial or Basic) → copy your key (`x-api-market-key`). *(Live on API.market; the
-same API is also live on RapidAPI and on the public hub.)*
+same API is also live on RapidAPI and behind the hub gateway.)*
 
-**Direct steps** — nothing to sign up: pick `Direct` in **Settings!B3** (Apps Script) or set the
-n8n HTTP node's Authentication to *None* (edits below). The public hub answers keyless calls to
-`/v1/web-reader`; keep your list small and considerate (it is a phone node behind Cloudflare).
+**Direct steps** — **closed to external callers since 2026-12-29.** A direct call to
+`https://hub.celldc.top/apps/smart-data-api/v1/web-reader` (or `/sample`) without the gateway
+secret answers **HTTP 401 `gateway_secret_required`**. Pick **RapidAPI** or **API.market** in
+**Settings!B3** instead (a sheet still set to `Direct` shows a gateway-only error without making
+the call).
 
-> Want to see real output before subscribing? Run the **free sample test** in the Google Sheets
-> template (menu → 🧪 Free sample test (no API key)), or call the sample endpoint — fixed page
-> `https://apify.com/`, **0 calls**:
-> `https://hub.celldc.top/apps/smart-data-api/v1/web-reader/sample`
+> Want to see real output before subscribing? Run the **sample test** in the Google Sheets
+> template (menu → 🧪 Sample test (fixed https://apify.com/)) — it calls your marketplace
+> gateway's `/v1/web-reader/sample` path with your key (a free-plan key is enough; a normal
+> gateway request that may count against your plan). The hub's own sample URL
+> `https://hub.celldc.top/apps/smart-data-api/v1/web-reader/sample` (fixed page
+> `https://apify.com/`) is gateway-only since Smart Data API v1.8.4: a direct call answers
+> **HTTP 401 `gateway_secret_required`**. No key yet? Pay per call at
+> `https://hub.celldc.top/apps/smart-data-api/x402/web-reader` ($0.01 USDC on Base, needs an
+> x402-capable client).
 
 ---
 
@@ -153,12 +167,15 @@ n8n HTTP node's Authentication to *None* (edits below). The public hub answers k
 3. Reload the Google Sheet tab. A new menu **📖 Web Reader** appears next to *Help*.
 4. Menu **📖 Web Reader → 1. Set up sheets (first time)**. It creates four tabs:
    **Settings**, **URLs**, **JSON_LD**, **Links**.
-5. Try it with no key first: **📖 Web Reader → 🧪 Free sample test (no API key)**.
-   One row (`https://apify.com/`, fixed sample) lands in **URLs**, and its 3 JSON-LD items land in
-   **JSON_LD**. This uses 0 API calls.
-6. Paste your API key into **Settings!B2** (the yellow cell) and pick **RapidAPI**, **API.market**
-   or **Direct** in **Settings!B3**. *(Optional, safer: menu → 🔑 Save API key privately… — the
-   key is kept in this script's Properties, not in the sheet. Not needed for Direct.)*
+5. *(Preview first? After pasting your key in step 6, menu **📖 Web Reader → 🧪 Sample test (fixed
+   https://apify.com/)** calls the selected marketplace gateway's `/v1/web-reader/sample` path
+   with your key — a normal gateway request that may count on your plan. One row
+   (`https://apify.com/`, fixed sample) lands in **URLs**, and its 3 JSON-LD items land in
+   **JSON_LD**. The hub's own sample URL is gateway-only: HTTP 401 `gateway_secret_required`.)*
+6. Paste your API key into **Settings!B2** (the yellow cell) and pick **RapidAPI** or
+   **API.market** in **Settings!B3** — a key is required for every call, the sample included
+   (the hub is gateway-only since Smart Data API v1.8.4). *(Optional, safer: menu → 🔑 Save API
+   key privately… — the key is kept in this script's Properties, not in the sheet.)*
 7. Type public page URLs in **URLs**, column A — one per row. These forms work:
    - `https://apify.com/`, `linear.app`, `linear.app/pricing` — a bare host gets `https://`
    - `http://linear.app#pricing` — `http://` is upgraded to HTTPS and the `#hash` is dropped
@@ -179,8 +196,8 @@ menu → **Assign script** → `runWebReader`. Click the button to run.
 
 | Cell | Default | What it does |
 | --- | --- | --- |
-| B2 | *(empty)* | API key — RapidAPI `x-rapidapi-key` or API.market `x-api-market-key` (not needed for Direct) |
-| B3 | RapidAPI | Marketplace dropdown: `RapidAPI`, `API.market` or `Direct` (hub, no key) |
+| B2 | *(empty)* | API key — RapidAPI `x-rapidapi-key` or API.market `x-api-market-key` (required — the hub is gateway-only) |
+| B3 | RapidAPI | Marketplace dropdown: `RapidAPI` or `API.market` (the `Direct` hub option was removed — gateway-only since v1.8.4) |
 | B4 | TRUE | Include Markdown (`includeMarkdown`): the cleaned Markdown body, char / word / ~token / heading counts |
 | B5 | 20000 | `maxChars` (500–200000): maximum Markdown characters per page; longer text is cut at a paragraph / line / space boundary and marked `Truncated = Yes` |
 | B6 | TRUE | Include the `/llms.txt` probe (`includeLlmstxt`; the API also accepts the alias `includeLlmsTxt`) |
@@ -275,11 +292,12 @@ URL) → Clean fields → Google Sheets (URLs, append-or-update) → Slack diges
    your API.market key.
 3. Delete the `x-rapidapi-host` header parameter from the HTTP Request node.
 
-**Using the Direct hub (no key)** — three edits:
-
-1. HTTP Request URL → `https://hub.celldc.top/apps/smart-data-api/v1/web-reader`
-2. In the **Web Reader** node set **Authentication → None** (no credential).
-3. Delete the `x-rapidapi-host` header parameter from the HTTP Request node.
+**Using the Direct hub** — no longer open to external callers: since the 2026-12-29 guard
+expansion (Smart Data API v1.8.4) `/v1/web-reader` and `/v1/web-reader/sample` on `hub.celldc.top`
+need the gateway secret header (`x-api-market-gateway-secret`, or RapidAPI's
+`X-RapidAPI-Proxy-Secret`); without it the hub returns **HTTP 401 `gateway_secret_required`**.
+Use the RapidAPI or API.market gateway URL above, or the x402 alias
+`https://hub.celldc.top/apps/smart-data-api/x402/web-reader` ($0.01/call).
 
 **Note:** the workflow sends one HTTP request per URL. The HTTP node is set to *Never Error* and
 **Clean fields** converts a failed call (e.g. 401 invalid key, 429 quota, 400 `blocked_host`,
@@ -311,16 +329,17 @@ Full OpenAPI: `https://hub.celldc.top/apps/smart-data-api/openapi.json`
 `POST` takes the same options as a JSON body, e.g.
 `{"url":"https://apify.com/","maxChars":3000,"includeLinks":true}`.
 
-**Example (free sample, no key needed):**
+**Sample and Direct hub calls are gateway-only (since Smart Data API v1.8.4, 2026-12-29 guard
+expansion).** `/v1/web-reader` and `/v1/web-reader/sample` answer **HTTP 401
+`gateway_secret_required`** without the gateway secret header (`x-api-market-gateway-secret` for
+API.market, `X-RapidAPI-Proxy-Secret` for RapidAPI) — so external callers use the API.market or
+RapidAPI gateway URL (sample path: `…/v1/web-reader/sample` with your `x-api-market-key`), or the
+x402 route below. A direct hub call looks like this:
 
 ```bash
-# fixed page https://apify.com/, sample=true, costs 0 calls
+# fixed page https://apify.com/ — → 401 gateway_secret_required without the gateway secret
 curl -s 'https://hub.celldc.top/apps/smart-data-api/v1/web-reader/sample'
-```
-
-**Direct hub (no key — same as Settings → Direct):**
-
-```bash
+# → 401 gateway_secret_required without the gateway secret
 curl -s 'https://hub.celldc.top/apps/smart-data-api/v1/web-reader?url=https://linear.app&maxChars=4000&includeLinks=true'
 ```
 
@@ -477,7 +496,8 @@ By default (`preferMarkdown: true`) the reader asks the site for Markdown first:
 
 | Symptom | Fix |
 | --- | --- |
-| `API key rejected (HTTP 401)` | Wrong key or wrong **Marketplace** selected in Settings!B3. RapidAPI keys go with RapidAPI, API.market keys with API.market, and Direct needs no key. Make sure you subscribed (free plan is enough) |
+| `API key rejected (HTTP 401)` | Wrong key or wrong **Marketplace** selected in Settings!B3. RapidAPI keys go with RapidAPI, API.market keys with API.market. Make sure you subscribed (free plan is enough) |
+| `HTTP 401 gateway_secret_required` | A direct hub call without the gateway secret. The hub is gateway-only since Smart Data API v1.8.4 — pick **RapidAPI** or **API.market** in Settings!B3 and use your key (or pay per call at `https://hub.celldc.top/apps/smart-data-api/x402/web-reader`, $0.01). A sheet still set to `Direct` shows this error; switch Settings!B3 to RapidAPI or API.market |
 | `Rate limit or monthly quota reached (HTTP 429)` | You used the plan's monthly calls (free = 100). Wait for the reset or upgrade |
 | `Error: blocked_host` | The API only accepts public hostnames — no IP addresses, `localhost`, `a..b` or `.local` / `.internal` names. Fix the URL in column A |
 | `Error: invalid_url` (Apps Script / n8n) | The script catches IP addresses, `localhost`, `.local` / `.internal`, `ftp://`, credentials and custom ports before spending a call. Use a public page URL like `https://apify.com/` |
@@ -503,13 +523,13 @@ By default (`preferMarkdown: true`) the reader asks the site for Markdown first:
 
 | File | What it is |
 | --- | --- |
-| [`google-sheets-apps-script.gs`](google-sheets-apps-script.gs) | Google Sheets Apps Script (menu: setup, run, free sample test, private key, clear) — writes URLs, JSON_LD and Links tabs |
+| [`google-sheets-apps-script.gs`](google-sheets-apps-script.gs) | Google Sheets Apps Script (menu: setup, run, sample test, private key, clear) — writes URLs, JSON_LD and Links tabs |
 | [`n8n-web-reader-workflow.json`](n8n-web-reader-workflow.json) | Importable n8n workflow (Manual / Schedule / Webhook → Config → Prepare targets → HTTP Request → Clean fields → Google Sheets → Slack) |
 | [`README.md`](README.md) | This guide |
 
 Nothing secret is stored in these files: the Apps Script reads the key from your own sheet or
-Script Properties, and the n8n workflow uses an n8n credential (or no credential at all for
-Direct).
+Script Properties, and the n8n workflow uses an n8n credential (the hub's `Direct` mode is
+gateway-only now, so use the RapidAPI or API.market credential).
 
 ## Related
 
@@ -519,7 +539,7 @@ Direct).
   pay-per-call alias at `/x402/web-reader` ($0.01).
 - RapidAPI: <https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/ai-agent-web-reader-llms-txt-parser-api>
 - API.market: <https://api.market/store/smart-data-api> (product slug `web-reader-api` — Live)
-- Free sample (no key): `https://hub.celldc.top/apps/smart-data-api/v1/web-reader/sample`
+- Free sample (gateway-only since 2026-12-29 — 401 `gateway_secret_required` without the gateway secret): `https://hub.celldc.top/apps/smart-data-api/v1/web-reader/sample`
 - Apify Actor 17 `kgy7247/web-reader` (private queue)
 - More no-code templates: [`nocode-templates/`](../README.md) — Shopify Store Spy, ATS Job Signals,
   US Market SEC & Macro Feed, B2B Domain Enrichment & Tech-Stack Spy, SaaS Pricing & Changelog

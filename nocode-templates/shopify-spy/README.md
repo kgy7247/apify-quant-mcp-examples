@@ -6,7 +6,8 @@ Two copy-paste templates that call the **Shopify Store Spy & E-commerce Intellig
 - **`google-sheets-apps-script.gs`** — Google Sheets. Type domains in column A, press a menu
   button, and the sheet fills with product counts, new products in the last 30 days, price
   range, discount %, sold-out %, installed apps & pixels, official business emails and social
-  links. Includes a **free sample test mode** (no API key).
+  links. Includes a **sample test mode** that calls your marketplace gateway's
+  `/v1/shopify-spy/sample` path with your key (the hub is gateway-only — see below).
 - **`n8n-shopify-spy-workflow.json`** — n8n. Schedule Trigger → HTTP Request → field cleanup →
   **Google Sheets** row per store + optional **Slack** digest. Import and run.
 
@@ -14,8 +15,12 @@ No code, no browser, no server. Every row is one public Shopify store.
 
 > The same API is sold on **RapidAPI** and **API.market** (below). A free plan gives you
 > **100 calls/month**, and **one call can analyze up to 5 stores** — so 5 domains cost 1 call.
-> There is also a free sample endpoint that needs no key at all:
-> `https://hub.celldc.top/apps/smart-data-api/v1/shopify-spy/sample`
+> The hub's sample path (`https://hub.celldc.top/apps/smart-data-api/v1/shopify-spy/sample`,
+> fixed store `www.tentree.com`, 5 products) is **gateway-only since the 2026-12-29 guard
+> expansion (Smart Data API v1.8.4)**: a direct call without the gateway secret answers
+> **HTTP 401 `gateway_secret_required`**. Call it through your marketplace gateway with your key
+> (a normal gateway request that may count against your plan), or pay per call at
+> `https://hub.celldc.top/apps/smart-data-api/x402/shopify-spy` ($0.01).
 
 ---
 
@@ -25,7 +30,7 @@ No code, no browser, no server. Every row is one public Shopify store.
 | --- | --- | --- |
 | Store name | Tentree | Store title |
 | Currency (n8n: Presentment currency) | USD | Presentment currency of the returned prices for your request region (`baseCurrency` is the store's own currency). The n8n workflow stores `Presentment currency`, `Base currency` and `Request region` right next to each other |
-| Products analyzed | 5 | Products sampled from `/products.json` page 1 (`maxProducts`, 1–250; the free sample uses 5) |
+| Products analyzed | 5 | Products sampled from `/products.json` page 1 (`maxProducts`, 1–250; the sample path uses 5) |
 | Catalog size | 1693 | Published product count the store itself reports (`/meta.json`) |
 | New (30d) / Updated (30d) | 0 / 5 | Products created / updated in the last 30 days |
 | Avg / Median / Min / Max price | 106.88 / 98 / 58 / 222.4 | Price statistics of the sample (each product counts with its lowest variant price) |
@@ -73,10 +78,15 @@ copy your key from the API playground / *My Apps* (the `x-rapidapi-key` value).
 Basic) → copy your key (`x-api-market-key`). *(The API.market product page goes live once the
 listing is approved; the API itself is already live on RapidAPI.)*
 
-> Want to see real output before subscribing? Run the **free sample test** in the Google Sheets
-> template (menu → 🧪 Free sample test), or call the sample endpoint — fixed store
-> `www.tentree.com`, 5 products, **0 calls**:
-> `https://hub.celldc.top/apps/smart-data-api/v1/shopify-spy/sample`
+> Want to see real output before subscribing? Run the **sample test** in the Google Sheets
+> template (menu → 🧪 Sample test (fixed www.tentree.com)) — it calls your marketplace gateway's
+> `/v1/shopify-spy/sample` path with your key (a free-plan key is enough; a normal gateway
+> request that may count against your plan). The hub's own sample URL
+> `https://hub.celldc.top/apps/smart-data-api/v1/shopify-spy/sample` (fixed store
+> `www.tentree.com`, 5 products) is gateway-only since Smart Data API v1.8.4: a direct call
+> answers **HTTP 401 `gateway_secret_required`**. No key yet? Pay per call at
+> `https://hub.celldc.top/apps/smart-data-api/x402/shopify-spy` ($0.01 USDC on Base, needs an
+> x402-capable client).
 
 ---
 
@@ -88,12 +98,15 @@ listing is approved; the API itself is already live on RapidAPI.)*
 3. Reload the Google Sheet tab. A new menu **🛍️ Shopify Spy** appears next to *Help*.
 4. Menu **🛍️ Shopify Spy → 1. Set up sheets (first time)**. It creates three tabs:
    **Settings**, **Stores**, **Products**.
-5. Try it with no key first: **🛍️ Shopify Spy → 🧪 Free sample test (no API key)**.
-   One row (www.tentree.com, fixed 5-product sample) lands in **Stores**, and 5 product rows
-   land in **Products**. This uses 0 API calls.
+5. *(Preview first? After pasting your key in step 6, menu **🛍️ Shopify Spy → 🧪 Sample test
+   (fixed www.tentree.com)** calls the selected marketplace gateway's `/v1/shopify-spy/sample`
+   path with your key — a normal gateway request that may count on your plan. One row
+   (www.tentree.com, fixed 5-product sample) lands in **Stores**, and 5 product rows land in
+   **Products**. The hub's own sample URL is gateway-only: HTTP 401 `gateway_secret_required`.)*
 6. Paste your API key into **Settings!B2** (the yellow cell) and pick **RapidAPI** or
-   **API.market** in **Settings!B3**. *(Optional, safer: menu → 🔑 Save API key privately… —
-   the key is kept in this script's Properties, not in the sheet.)*
+   **API.market** in **Settings!B3** — a key is required for every call, the sample included
+   (the hub is gateway-only since Smart Data API v1.8.4). *(Optional, safer: menu → 🔑 Save API
+   key privately… — the key is kept in this script's Properties, not in the sheet.)*
 7. Type Shopify domains in **Stores**, column A — one per row. Both forms work:
    `www.allbirds.com`, `kith.com`, `https://www.allbirds.com/`. Put up to 5 domains per API call
    (see **Stores per API call** in Settings); the script batches longer lists automatically.
@@ -221,10 +234,15 @@ Full OpenAPI: `https://hub.celldc.top/apps/smart-data-api/openapi.json`
 `POST` takes the same options as a JSON body, e.g.
 `{"domain":["www.allbirds.com","kith.com"],"maxProducts":50,"sortBy":"discount"}`.
 
-**Example (free sample, no key needed):**
+**Sample path is gateway-only (since Smart Data API v1.8.4, 2026-12-29 guard expansion).**
+`/v1/shopify-spy` and `/v1/shopify-spy/sample` answer **HTTP 401 `gateway_secret_required`**
+without the gateway secret header (`x-api-market-gateway-secret` for API.market,
+`X-RapidAPI-Proxy-Secret` for RapidAPI) — so external callers use the API.market or RapidAPI
+gateway URL (sample path: `…/v1/shopify-spy/sample` with your `x-api-market-key`), or the x402
+route below:
 
 ```bash
-# fixed store www.tentree.com, 5 products, sample=true, costs 0 calls
+# fixed store www.tentree.com, 5 products — direct hub call → 401 gateway_secret_required without the gateway secret
 curl -s 'https://hub.celldc.top/apps/smart-data-api/v1/shopify-spy/sample'
 ```
 
@@ -313,6 +331,7 @@ curl -s 'https://prod.api.market/api/v1/smart-data-api/shopify-store-spy-api/v1/
 | Symptom | Fix |
 | --- | --- |
 | `API key rejected (HTTP 401)` | Wrong key or wrong **Marketplace** selected in Settings!B3. RapidAPI keys go with RapidAPI, API.market keys with API.market. Make sure you subscribed (free plan is enough) |
+| `HTTP 401 gateway_secret_required` | A direct hub call without the gateway secret. The hub is gateway-only since Smart Data API v1.8.4 — pick **RapidAPI** or **API.market** in Settings!B3 and use your key (or pay per call at `https://hub.celldc.top/apps/smart-data-api/x402/shopify-spy`, $0.01) |
 | `Rate limit or monthly quota reached (HTTP 429)` | You used the plan's monthly calls (free = 100). Wait for the reset or upgrade |
 | `Error: not_shopify` | The domain is not a Shopify store, or it closed `/products.json` |
 | `OK (partial)` | `complete=false` — lower **Max products** or retry later |
@@ -327,7 +346,7 @@ curl -s 'https://prod.api.market/api/v1/smart-data-api/shopify-store-spy-api/v1/
 
 | File | What it is |
 | --- | --- |
-| [`google-sheets-apps-script.gs`](google-sheets-apps-script.gs) | Google Sheets Apps Script (menu: setup, run, free sample test, private key, clear) |
+| [`google-sheets-apps-script.gs`](google-sheets-apps-script.gs) | Google Sheets Apps Script (menu: setup, run, sample test, private key, clear) |
 | [`n8n-shopify-spy-workflow.json`](n8n-shopify-spy-workflow.json) | Importable n8n workflow (Schedule → HTTP Request → Clean fields → Google Sheets → Slack) |
 | [`README.md`](README.md) | This guide |
 
@@ -342,4 +361,4 @@ Script Properties, and the n8n workflow uses an n8n credential.
   pay-per-call alias at `/x402/shopify-spy` ($0.01).
 - RapidAPI: <https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/shopify-store-spy-e-commerce-intelligence-api>
 - API.market: <https://api.market/store/smart-data-api> (product slug `shopify-store-spy-api`)
-- Free sample (no key): `https://hub.celldc.top/apps/smart-data-api/v1/shopify-spy/sample`
+- Free sample (gateway-only since 2026-12-29 — 401 `gateway_secret_required` without the gateway secret): `https://hub.celldc.top/apps/smart-data-api/v1/shopify-spy/sample`

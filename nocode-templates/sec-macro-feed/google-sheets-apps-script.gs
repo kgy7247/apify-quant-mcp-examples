@@ -21,11 +21,22 @@
  *   • API.market — https://api.market/store/smart-data-api/smart-data-api
  *                 (header x-api-market-key; product slug smart-data-api)
  *
- * Free sample test
- *   Menu → 🧪 Free sample test (no API key) calls the public API hub
- *   (hub.celldc.top) with light parameters for all three feeds and fills
- *   the sheets so you can see real output before subscribing. It costs
- *   0 marketplace calls and needs no key.
+ * Gateway-only since Smart Data API v1.8.4 (2026-12-29 guard expansion)
+ *   The hub's /v1/sec-form4, /v1/sec-13f and /v1/macro-calendar routes on
+ *   https://hub.celldc.top/apps/smart-data-api only accept requests that come
+ *   through the API.market or RapidAPI gateway. A direct hub call without the
+ *   gateway secret answers HTTP 401 gateway_secret_required, so this template
+ *   never calls the hub directly: pick RapidAPI or API.market in Settings!B3
+ *   and enter your key. No subscription? Pay per call at
+ *   https://hub.celldc.top/apps/smart-data-api/x402/sec-form4 ($0.005),
+ *   /x402/sec-13f ($0.01) and /x402/macro-calendar ($0.003) USDC on Base
+ *   (needs an x402-capable client — not wired in here).
+ *
+ * Sample test
+ *   Menu → 🧪 Sample test (3 light calls) calls your marketplace gateway's
+ *   three light endpoints (/v1/sec-form4, /v1/sec-13f, /v1/macro-calendar)
+ *   with your key and fills the sheets. Those are normal gateway requests,
+ *   so they may count against your plan (3 requests per sample).
  *
  * Security
  *   Nothing secret is stored in this file. The key lives only in your
@@ -40,7 +51,6 @@ var INSIDER_SHEET = 'Insider Trades';
 var FLOWS_SHEET = '13F Flows';
 var MACRO_SHEET = 'Macro Calendar';
 
-var HUB_BASE = 'https://hub.celldc.top/apps/smart-data-api';
 var KEY_PROPERTY = 'SEC_MACRO_FEED_API_KEY';
 
 var DEFAULT_PRESET_FUNDS = 'berkshire,bridgewater,renaissance,citadel,tiger_global,coatue,appaloosa,pershing_square,third_point,baupost';
@@ -157,7 +167,7 @@ function onOpen() {
     .addItem('👤 Refresh Form 4 insiders only', 'runForm4Only')
     .addItem('🏦 Refresh 13F flows only', 'run13fOnly')
     .addItem('📅 Refresh macro calendar only', 'runMacroOnly')
-    .addItem('🧪 Free sample test (no API key)', 'runSecMacroSample')
+    .addItem('🧪 Sample test (3 light calls)', 'runSecMacroSample')
     .addItem('🔑 Save API key privately…', 'saveApiKeyPrivately')
     .addItem('Clear results', 'clearSecMacroResults')
     .addToUi();
@@ -235,8 +245,8 @@ function styleHeader_(sheet, headers, color) {
 function initSettingsSheet_(sheet) {
   var rows = [
     ['US Market, SEC & Macro Feed — Settings', '', ''],
-    ['API key', '', 'Paste your RapidAPI (x-rapidapi-key) or API.market (x-api-market-key) key for the Marketplace you pick below. Leave it blank to try the free sample test.'],
-    ['Marketplace', 'RapidAPI', 'RapidAPI or API.market (choose from the dropdown).'],
+    ['API key', '', 'Paste your RapidAPI (x-rapidapi-key) or API.market (x-api-market-key) key for the Marketplace you pick below. Required — the hub is gateway-only since Smart Data API v1.8.4 (direct calls answer HTTP 401 gateway_secret_required).'],
+    ['Marketplace', 'RapidAPI', 'RapidAPI or API.market gateway (choose from the dropdown). Direct hub calls are closed — gateway-only since v1.8.4, HTTP 401 gateway_secret_required. Pay-per-call without a subscription: https://hub.celldc.top/apps/smart-data-api/x402/sec-form4 ($0.005), /x402/sec-13f ($0.01), /x402/macro-calendar ($0.003) USDC on Base.'],
     ['Form 4 — tickers (blank = market-wide latest filings)', '', 'Watchlist like NVDA,MSFT (last 30 days per ticker). Blank = the market-wide latest Form 4 feed.'],
     ['Form 4 — min transaction USD', 100000, 'Drop trades smaller than this (shares × price). Default 100,000.'],
     ['Form 4 — transaction codes', 'P,S', 'P = open-market buy, S = open-market sale. Or just P for insider buys only.'],
@@ -257,7 +267,7 @@ function initSettingsSheet_(sheet) {
     ['HOW TO USE', '', ''],
     ['1', 'Paste your API key in cell B2 (yellow cell) — or use the menu: 🔑 Save API key privately…', ''],
     ['2', 'Menu: 📈 SEC & Macro Feed → ▶ Refresh all (Form 4 + 13F + Macro). Each refresh = 3 API calls.', ''],
-    ['3', 'No key yet? Run 🧪 Free sample test (no API key): light live preview via the public API hub, 0 marketplace calls.', ''],
+    ['3', 'Want to preview first? Run 🧪 Sample test (3 light calls): calls the same three endpoints through your marketplace gateway with your key — may count as 3 requests on your plan.', ''],
     ['Note', 'Form 4 = who is buying/selling inside US public companies (insider_trade rows + insider_cluster rows). 13F = what famous funds reported buying/selling last quarter.', ''],
     ['Note', '13F filings are quarterly and lag up to 45 days; the estimated dollar flow is share change × quarter-end price. Not financial advice.', ''],
     ['Note', 'Macro guard: High-impact release inside ±N minutes = PAUSE_NEW_ENTRIES; inside the wider caution window = CAUTION; otherwise NORMAL. This is a calendar rule, not advice.', ''],
@@ -275,6 +285,7 @@ function initSettingsSheet_(sheet) {
   sheet.getRange('B3').setDataValidation(
     SpreadsheetApp.newDataValidation().requireValueInList(['RapidAPI', 'API.market'], true).build()
   );
+  sheet.getRange('B3').setNote('Pick RapidAPI or API.market. The hub is gateway-only since Smart Data API v1.8.4 — a direct hub call answers HTTP 401 gateway_secret_required.');
   sheet.getRange('B9').setDataValidation(
     SpreadsheetApp.newDataValidation().requireNumberBetween(10, 400).build()
   );
@@ -534,9 +545,10 @@ function runFeedsMenu_(which) {
     var settings = readSettings_(sheets.settings);
     if (!settings.apiKey) {
       throw new Error(
-        'No API key yet. Paste your RapidAPI or API.market key into Settings!B2, ' +
-        'or use menu → 🔑 Save API key privately… ' +
-        'To see the output first, run menu → 🧪 Free sample test (no API key).'
+        'No API key yet. Paste your RapidAPI (x-rapidapi-key) or API.market (x-api-market-key) key into Settings!B2 ' +
+        'for the Marketplace picked in Settings!B3, or use menu → 🔑 Save API key privately… ' +
+        'The hub is gateway-only (no keyless Direct mode since Smart Data API v1.8.4). ' +
+        'Free plans: RapidAPI BASIC (100 requests/month) or API.market Free Trial.'
       );
     }
     var feeders = feedersFor_(which, sheets, settings);
@@ -579,9 +591,15 @@ function runFeedsMenu_(which) {
 }
 
 /**
- * Menu: 🧪 Free sample test (no API key)
- * Calls the public API hub (hub.celldc.top) with light parameters for all
- * three feeds, fills the three sheets with live rows. 0 marketplace calls.
+ * Menu: 🧪 Sample test (3 light calls)
+ * Calls your marketplace gateway's three light endpoints (/v1/sec-form4,
+ * /v1/sec-13f, /v1/macro-calendar) with the key from Settings and fills the
+ * three sheets with live rows. The hub is gateway-only since the 2026-12-29
+ * guard expansion (Smart Data API v1.8.4), so the sample goes through RapidAPI
+ * or API.market exactly like a normal refresh: 3 gateway requests that may
+ * count against your plan (a direct hub call without the gateway secret would
+ * answer HTTP 401 gateway_secret_required — this function never calls the hub
+ * directly).
  */
 function runSecMacroSample() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -625,11 +643,16 @@ function runSecMacroSample() {
   ];
 
   try {
-    SpreadsheetApp.getActiveSpreadsheet().toast('Loading the free sample from the public API hub…', '📈 SEC & Macro Feed', 20);
+    var settings = readSettings_(sheets.settings);
+    var provider = PROVIDERS[settings.providerKey] || PROVIDERS.rapidapi;
+    if (!settings.apiKey) {
+      throw new Error(sampleNeedsKeyMessage_());
+    }
+    SpreadsheetApp.getActiveSpreadsheet().toast('Loading the sample through the ' + provider.label + ' gateway (3 requests)…', '📈 SEC & Macro Feed', 20);
     for (var i = 0; i < samples.length; i++) {
-      var resp = fetchJson_(HUB_BASE + samples[i].path, {});
+      var resp = callApi_(settings, samples[i].path);
       if (resp.code !== 200 || !resp.body || resp.body.ok !== true) {
-        failures.push(samples[i].name + ': ' + apiErrorMessage_(resp, { providerKey: 'rapidapi' }));
+        failures.push(samples[i].name + ': ' + apiErrorMessage_(resp, settings));
         continue;
       }
       try {
@@ -639,16 +662,16 @@ function runSecMacroSample() {
       }
     }
 
-    var summary = finishSummary_(now, parts, failures, 'free sample via public hub (0 marketplace calls)');
+    var summary = finishSummary_(now, parts, failures, 'sample via ' + provider.label + ' gateway (3 requests — may count on your plan)');
     writeLastRun_(summary);
-    SpreadsheetApp.getActiveSpreadsheet().toast(summary, '✅ Free sample loaded', 20);
+    SpreadsheetApp.getActiveSpreadsheet().toast(summary, '✅ Sample loaded', 20);
     if (failures.length) {
       SpreadsheetApp.getUi().alert('Some sample feeds failed:\n\n' + failures.join('\n'));
     }
   } catch (err) {
     var message = err && err.message ? err.message : String(err);
-    try { SpreadsheetApp.getUi().alert('SEC & Macro Feed free sample: ' + message); } catch (e) {}
-    writeLastRun_('Free sample failed: ' + message);
+    try { SpreadsheetApp.getUi().alert('SEC & Macro Feed sample: ' + message); } catch (e) {}
+    writeLastRun_('Sample failed: ' + message);
   }
 }
 
@@ -850,14 +873,32 @@ function isAuthQuota_(resp) {
   return resp && (resp.code === 401 || resp.code === 403 || resp.code === 429);
 }
 
+function sampleNeedsKeyMessage_() {
+  return 'The sample calls are gateway-only now (Smart Data API v1.8.4): they need your RapidAPI or API.market key just like a normal refresh. ' +
+    'Paste your key in Settings!B2 (or menu → 🔑 Save API key privately…) and pick the matching Marketplace in Settings!B3. ' +
+    'The sample makes 3 gateway requests (/v1/sec-form4, /v1/sec-13f, /v1/macro-calendar) that may count against your plan. ' +
+    'Free plans: RapidAPI BASIC (100 requests/month) or API.market Free Trial. ' +
+    'Pay per call without a key: https://hub.celldc.top/apps/smart-data-api/x402/sec-form4 ($0.005), /x402/sec-13f ($0.01), /x402/macro-calendar ($0.003) USDC on Base.';
+}
+
 function apiErrorMessage_(resp, settings) {
   var provider = PROVIDERS[settings.providerKey] || PROVIDERS.rapidapi;
   var detail = '';
+  var code = '';
   if (resp && resp.body) {
-    if (resp.body.error && resp.body.error.message) detail = resp.body.error.message;
-    else if (resp.body.message) detail = resp.body.message;
+    if (resp.body.error) {
+      if (resp.body.error.code) code = resp.body.error.code;
+      if (resp.body.error.message) detail = resp.body.error.message;
+      else if (typeof resp.body.error === 'string') detail = resp.body.error;
+    }
+    if (!detail && resp.body.message) detail = resp.body.message;
   }
   if (!detail && resp && resp.text) detail = String(resp.text).slice(0, 200);
+  if (code === 'gateway_secret_required') {
+    return 'The sec-form4 / sec-13f / macro-calendar hub routes are gateway-only (Smart Data API v1.8.4): a direct call without the gateway secret returns HTTP 401 gateway_secret_required. ' +
+      'Use the RapidAPI or API.market gateway URL with your key (Settings!B3 = RapidAPI or API.market, key in Settings!B2), ' +
+      'or pay per call at https://hub.celldc.top/apps/smart-data-api/x402/sec-form4 ($0.005), /x402/sec-13f ($0.01), /x402/macro-calendar ($0.003) USDC on Base.';
+  }
   if (resp.code === 401 || resp.code === 403) {
     return 'API key rejected (HTTP ' + resp.code + '). Check the key for ' + provider.label +
       ' in Settings!B2 or save it again via 🔑 Save API key privately… — ' + detail;
@@ -869,7 +910,7 @@ function apiErrorMessage_(resp, settings) {
     return 'Network error calling the API: ' + detail;
   }
   if (resp.code === 400) {
-    return 'Bad request (HTTP 400): ' + detail;
+    return 'Bad request (HTTP 400' + (code ? ' ' + code : '') + '): ' + (detail || 'no details');
   }
   return 'API error (HTTP ' + resp.code + '): ' + (detail || 'no details');
 }

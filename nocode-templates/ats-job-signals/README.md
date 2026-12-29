@@ -6,8 +6,9 @@ Two copy-paste templates that call the **ATS Job Signals & Hiring Feed API**
 - **`google-sheets-apps-script.gs`** — Google Sheets. Type company boards in column A, press a menu
   button, and the sheet fills with openings count, new roles in the last 7 / 30 days, postings per
   day, remote share, top department, department mix, a **hiring velocity signal**
-  (`surge` / `active` / `steady`) and PII-filtered recruiting emails. Includes a **free sample test
-  mode** (no API key).
+  (`surge` / `active` / `steady`) and PII-filtered recruiting emails. Includes a **sample test
+  mode** that calls your marketplace gateway's `/v1/ats-jobs/sample` path with your key (the hub
+  is gateway-only — see below).
 - **`n8n-ats-signals-workflow.json`** — n8n. Schedule Trigger → HTTP Request → field cleanup →
   **Google Sheets** row per company + optional **Slack** digest. Import and run.
 
@@ -16,9 +17,12 @@ publish for their customers — no login and no scraping.
 
 > The same API is sold on **RapidAPI** and **API.market** (below). A free plan gives you
 > **100 calls/month**, and **one call can read up to 10 company boards** — so 10 boards cost 1 call.
-> There is also a free sample endpoint that needs no key at all:
-> `https://hub.celldc.top/apps/smart-data-api/v1/ats-jobs/sample`
-> (fixed company `greenhouse:stripe`, 5 jobs).
+> The hub's sample path (`https://hub.celldc.top/apps/smart-data-api/v1/ats-jobs/sample`, fixed
+> company `greenhouse:stripe`, 5 jobs) is **gateway-only since the 2026-12-29 guard expansion
+> (Smart Data API v1.8.4)**: a direct call without the gateway secret answers
+> **HTTP 401 `gateway_secret_required`**. Call it through your marketplace gateway with your key
+> (a normal gateway request that may count against your plan), or pay per call at
+> `https://hub.celldc.top/apps/smart-data-api/x402/ats-jobs` ($0.01).
 
 ---
 
@@ -28,7 +32,7 @@ Values below are from a real `/v1/ats-jobs/sample` response (2026-12-21 UTC) —
 
 | Column | Example (`stripe`) | Meaning |
 | --- | --- | --- |
-| Company board | `greenhouse:stripe` | What you typed in column A (canonical `ats:slug` when written by the free sample) |
+| Company board | `greenhouse:stripe` | What you typed in column A (canonical `ats:slug` when written by the sample test) |
 | Status | OK | `OK`, `OK (partial)` or `Error: <code>` (e.g. `board_not_found`) |
 | Company name | Stripe | Display name on the job board |
 | ATS | greenhouse | `greenhouse`, `lever` or `ashby` |
@@ -83,10 +87,15 @@ copy your key from the API playground / *My Apps* (the `x-rapidapi-key` value).
 (Free Trial or Basic) → copy your key (`x-api-market-key`). *(The API.market product page goes live
 once the listing is approved; the API itself is already live on RapidAPI.)*
 
-> Want to see real output before subscribing? Run the **free sample test** in the Google Sheets
-> template (menu → 🧪 Free sample test (no API key)), or call the sample endpoint — fixed company
-> `greenhouse:stripe`, 5 jobs, **0 calls**:
-> `https://hub.celldc.top/apps/smart-data-api/v1/ats-jobs/sample`
+> Want to see real output before subscribing? Run the **sample test** in the Google Sheets
+> template (menu → 🧪 Sample test (fixed greenhouse:stripe)) — it calls your marketplace gateway's
+> `/v1/ats-jobs/sample` path with your key (a free-plan key is enough; a normal gateway request
+> that may count against your plan). The hub's own sample URL
+> `https://hub.celldc.top/apps/smart-data-api/v1/ats-jobs/sample` (fixed company
+> `greenhouse:stripe`, 5 jobs) is gateway-only since Smart Data API v1.8.4: a direct call answers
+> **HTTP 401 `gateway_secret_required`**. No key yet? Pay per call at
+> `https://hub.celldc.top/apps/smart-data-api/x402/ats-jobs` ($0.01 USDC on Base, needs an
+> x402-capable client).
 
 ---
 
@@ -98,12 +107,15 @@ once the listing is approved; the API itself is already live on RapidAPI.)*
 3. Reload the Google Sheet tab. A new menu **📊 ATS Job Signals** appears next to *Help*.
 4. Menu **📊 ATS Job Signals → 1. Set up sheets (first time)**. It creates three tabs:
    **Settings**, **Companies**, **Jobs**.
-5. Try it with no key first: **📊 ATS Job Signals → 🧪 Free sample test (no API key)**.
-   One row (`greenhouse:stripe`, fixed 5-job sample) lands in **Companies**, and 5 job rows
-   land in **Jobs**. This uses 0 API calls.
+5. *(Preview first? After pasting your key in step 6, menu **📊 ATS Job Signals → 🧪 Sample test
+   (fixed greenhouse:stripe)** calls the selected marketplace gateway's `/v1/ats-jobs/sample`
+   path with your key — a normal gateway request that may count on your plan. One row
+   (`greenhouse:stripe`, fixed 5-job sample) lands in **Companies**, and 5 job rows land in
+   **Jobs**. The hub's own sample URL is gateway-only: HTTP 401 `gateway_secret_required`.)*
 6. Paste your API key into **Settings!B2** (the yellow cell) and pick **RapidAPI** or
-   **API.market** in **Settings!B3**. *(Optional, safer: menu → 🔑 Save API key privately… —
-   the key is kept in this script's Properties, not in the sheet.)*
+   **API.market** in **Settings!B3** — a key is required for every call, the sample included
+   (the hub is gateway-only since Smart Data API v1.8.4). *(Optional, safer: menu → 🔑 Save API
+   key privately… — the key is kept in this script's Properties, not in the sheet.)*
 7. Type company boards in **Companies**, column A — one per row. These forms work:
    - `stripe` — bare slug, auto-detected Greenhouse → Lever → Ashby
    - `greenhouse:stripe`, `lever:outreach`, `ashby:ramp` — explicit ATS (faster, no probing)
@@ -141,8 +153,8 @@ menu → **Assign script** → `runAtsSignals`. Click the button to run.
 - **One API call = up to 10 boards**, so the free 100 calls/month covers up to **1,000 boards**.
 - **Supported boards:** only companies that publish a public job board on **Greenhouse, Lever or
   Ashby**. A company on Workday, SmartRecruiters, Personio or a custom careers page returns
-  `Error: board_not_found` (the free sample lists a few known slugs you can try: `anthropic`,
-  `stripe`, `outreach`, `ramp`).
+  `Error: board_not_found` (`stripe`, `anthropic`, `outreach`, `ramp` are known-working slugs to
+  try — the sample path is fixed to `greenhouse:stripe`).
 - **Bare slugs are probed in order** Greenhouse → Lever → Ashby (up to 3 small requests inside
   the same API call). Prefixing `greenhouse:` / `lever:` / `ashby:` skips the probe.
 - **Total vs matched:** `Total openings` is every live posting on the board; `Matched openings`
@@ -240,10 +252,15 @@ Full OpenAPI: `https://hub.celldc.top/apps/smart-data-api/openapi.json`
 `POST` takes the same options as a JSON body, e.g.
 `{"companies":["anthropic","lever:outreach","ashby:ramp"],"keyword":"engineer","postedWithinDays":30,"maxJobsPerCompany":10}`.
 
-**Example (free sample, no key needed):**
+**Sample path is gateway-only (since Smart Data API v1.8.4, 2026-12-29 guard expansion).**
+`/v1/ats-jobs` and `/v1/ats-jobs/sample` answer **HTTP 401 `gateway_secret_required`** without
+the gateway secret header (`x-api-market-gateway-secret` for API.market,
+`X-RapidAPI-Proxy-Secret` for RapidAPI) — so external callers use the API.market or RapidAPI
+gateway URL (sample path: `…/v1/ats-jobs/sample` with your `x-api-market-key`), or the x402
+route below:
 
 ```bash
-# fixed company greenhouse:stripe, 5 jobs, sample=true, costs 0 calls
+# fixed company greenhouse:stripe, 5 jobs — direct hub call → 401 gateway_secret_required without the gateway secret
 curl -s 'https://hub.celldc.top/apps/smart-data-api/v1/ats-jobs/sample'
 ```
 
@@ -369,6 +386,7 @@ curl -s 'https://prod.api.market/api/v1/smart-data-api/ats-job-signals-api/v1/at
 | Symptom | Fix |
 | --- | --- |
 | `API key rejected (HTTP 401)` | Wrong key or wrong **Marketplace** selected in Settings!B3. RapidAPI keys go with RapidAPI, API.market keys with API.market. Make sure you subscribed (free plan is enough) |
+| `HTTP 401 gateway_secret_required` | A direct hub call without the gateway secret. The hub is gateway-only since Smart Data API v1.8.4 — pick **RapidAPI** or **API.market** in Settings!B3 and use your key (or pay per call at `https://hub.celldc.top/apps/smart-data-api/x402/ats-jobs`, $0.01) |
 | `Rate limit or monthly quota reached (HTTP 429)` | You used the plan's monthly calls (free = 100). Wait for the reset or upgrade |
 | `Error: board_not_found` | No public Greenhouse / Lever / Ashby board for that slug. Check the board URL the company posts publicly, or try an explicit `greenhouse:slug` / `lever:slug` / `ashby:slug` |
 | `Bad request (HTTP 400): too_many_companies` | More than 10 boards in one call — lower **Companies per API call** to 10 or less (the script batches automatically unless the setting is above 10) |
@@ -383,7 +401,7 @@ curl -s 'https://prod.api.market/api/v1/smart-data-api/ats-job-signals-api/v1/at
 
 | File | What it is |
 | --- | --- |
-| [`google-sheets-apps-script.gs`](google-sheets-apps-script.gs) | Google Sheets Apps Script (menu: setup, run, free sample test, private key, clear) |
+| [`google-sheets-apps-script.gs`](google-sheets-apps-script.gs) | Google Sheets Apps Script (menu: setup, run, sample test, private key, clear) |
 | [`n8n-ats-signals-workflow.json`](n8n-ats-signals-workflow.json) | Importable n8n workflow (Schedule → HTTP Request → Clean fields → Google Sheets → Slack) |
 | [`README.md`](README.md) | This guide |
 
@@ -398,6 +416,6 @@ Script Properties, and the n8n workflow uses an n8n credential.
   pay-per-call alias at `/x402/ats-jobs` ($0.01).
 - RapidAPI: <https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/ats-job-signals-hiring-feed-api>
 - API.market: <https://api.market/store/smart-data-api> (product slug `ats-job-signals-api`)
-- Free sample (no key): `https://hub.celldc.top/apps/smart-data-api/v1/ats-jobs/sample`
+- Free sample (gateway-only since 2026-12-29 — 401 `gateway_secret_required` without the gateway secret): `https://hub.celldc.top/apps/smart-data-api/v1/ats-jobs/sample`
 - More no-code templates: [`nocode-templates/`](../README.md) — Shopify Store Spy, US Market SEC &
   Macro Feed

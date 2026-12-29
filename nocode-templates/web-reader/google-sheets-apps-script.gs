@@ -23,13 +23,23 @@
  *                 (free BASIC plan: 100 requests/month; header x-rapidapi-key)
  *   • API.market — https://api.market/store/smart-data-api
  *                 (header x-api-market-key; product slug web-reader-api — Live on API.market)
- *   • Direct     — https://hub.celldc.top/apps/smart-data-api
- *                 (the public hub needs no API key)
  *
- * Free sample test
- *   Menu → 🧪 Free sample test (no API key) calls the public sample
- *   endpoint (fixed page https://apify.com/) and fills the sheets so you can
- *   see the output before subscribing. It costs 0 calls.
+ * Gateway-only since Smart Data API v1.8.4 (2026-12-29 guard expansion)
+ *   The hub's /v1/web-reader and /v1/web-reader/sample routes on
+ *   https://hub.celldc.top/apps/smart-data-api only accept requests that come
+ *   through the API.market or RapidAPI gateway. A direct hub call without the
+ *   gateway secret answers HTTP 401 gateway_secret_required, so this template
+ *   no longer calls the hub directly: pick RapidAPI or API.market in
+ *   Settings!B3 and enter your key. A sheet still set to Direct shows a clear
+ *   error instead of making the call. No subscription? Pay per call at
+ *   https://hub.celldc.top/apps/smart-data-api/x402/web-reader
+ *   ($0.01 USDC on Base; needs an x402-capable client — not wired in here).
+ *
+ * Sample test
+ *   Menu → 🧪 Sample test (fixed https://apify.com/) calls your marketplace
+ *   gateway's /v1/web-reader/sample path with your key (fixed page
+ *   https://apify.com/) and fills the sheets so you can see the output. It is
+ *   a normal gateway request, so it may count against your plan's quota.
  *
  * Security
  *   Nothing secret is stored in this file. The key lives only in your
@@ -44,7 +54,8 @@ var URLS_SHEET = 'URLs';
 var JSONLD_SHEET = 'JSON_LD';
 var LINKS_SHEET = 'Links';
 
-var FREE_SAMPLE_URL = 'https://hub.celldc.top/apps/smart-data-api/v1/web-reader/sample';
+var WEB_READER_PATH = '/v1/web-reader';
+var SAMPLE_PATH = '/v1/web-reader/sample'; // gateway-only since the 2026-12-29 guard — called via the selected marketplace
 var KEY_PROPERTY = 'WEB_READER_API_KEY';
 var MAX_SHEET_MARKDOWN = 45000; // Google Sheets allows 50,000 chars per cell — keep some headroom.
 
@@ -67,14 +78,20 @@ var PROVIDERS = {
     needsKey: true,
     signup: 'https://api.market/store/smart-data-api'
   },
+  // Kept only so a sheet that still says "Direct" gets a clear, local error.
+  // The hub is gateway-only since Smart Data API v1.8.4: a direct call to
+  // /v1/web-reader or /v1/web-reader/sample without the gateway secret
+  // answers HTTP 401 gateway_secret_required. This template never calls the
+  // hub directly — baseUrl is deliberately null.
   direct: {
-    label: 'Direct (hub.celldc.top)',
-    baseUrl: 'https://hub.celldc.top/apps/smart-data-api',
+    label: 'Direct hub (closed — gateway-only since v1.8.4)',
+    baseUrl: null,
     keyHeader: null,
     hostHeader: null,
     host: null,
     needsKey: false,
-    signup: 'https://hub.celldc.top/apps/smart-data-api'
+    closed: true,
+    signup: 'https://api.market/store/smart-data-api'
   }
 };
 
@@ -146,7 +163,7 @@ function onOpen() {
     .createMenu('📖 Web Reader')
     .addItem('1. Set up sheets (first time)', 'setupWebReader')
     .addItem('▶ Run Web Reader', 'runWebReader')
-    .addItem('🧪 Free sample test (no API key)', 'runWebReaderSample')
+    .addItem('🧪 Sample test (fixed https://apify.com/)', 'runWebReaderSample')
     .addItem('🔑 Save API key privately…', 'saveApiKeyPrivately')
     .addItem('Clear results', 'clearWebReaderResults')
     .addToUi();
@@ -215,8 +232,8 @@ function styleHeader_(sheet, headers) {
 function initSettingsSheet_(sheet) {
   var rows = [
     ['AI Agent Web Reader & llms.txt Parser — Settings', '', ''],
-    ['API key', '', 'Paste your RapidAPI (x-rapidapi-key) or API.market (x-api-market-key) key for the Marketplace you pick below. Not needed for Direct or the free sample test.'],
-    ['Marketplace', 'RapidAPI', 'RapidAPI, API.market or Direct (the public hub — no API key needed). Choose from the dropdown.'],
+    ['API key', '', 'Paste your RapidAPI (x-rapidapi-key) or API.market (x-api-market-key) key for the Marketplace you pick below. Required — the hub is gateway-only since Smart Data API v1.8.4 (direct calls answer HTTP 401 gateway_secret_required).'],
+    ['Marketplace', 'RapidAPI', 'RapidAPI or API.market gateway (choose from the dropdown). Direct hub calls are closed — gateway-only since v1.8.4, HTTP 401 gateway_secret_required. Pay-per-call without a subscription: https://hub.celldc.top/apps/smart-data-api/x402/web-reader ($0.01 USDC on Base).'],
     ['Include Markdown (TRUE/FALSE)', true, 'Return the cleaned Markdown body (includeMarkdown). FALSE skips the Markdown text (char counts 0).'],
     ['Max characters (500–200000)', 20000, 'maxChars per page (500–200000, default 20000). Longer text is cut at a paragraph / line / space boundary and marked Truncated = Yes.'],
     ['Include llms.txt probe (TRUE/FALSE)', true, 'Probe https://<host>/llms.txt and https://<root-domain>/llms.txt (includeLlmstxt — API alias includeLlmsTxt).'],
@@ -227,9 +244,9 @@ function initSettingsSheet_(sheet) {
     ['Slack incoming webhook URL (optional)', '', 'Optional. After each run a short summary (pages OK / errors) is POSTed to this Slack Incoming Webhook URL. Leave empty for no Slack message.'],
     ['', '', ''],
     ['HOW TO USE', '', ''],
-    ['1', 'Paste your API key in cell B2 (yellow cell) — or use the menu: 🔑 Save API key privately… (not needed for Direct).', ''],
+    ['1', 'Paste your API key in cell B2 (yellow cell) — or use the menu: 🔑 Save API key privately… — and pick RapidAPI or API.market in B3.', ''],
     ['2', 'Type public page URLs in the URLs sheet, column A (e.g. https://apify.com/, linear.app, linear.app/pricing).', ''],
-    ['3', 'Menu: 📖 Web Reader → ▶ Run Web Reader. No key yet? Run 🧪 Free sample test (no API key).', ''],
+    ['3', 'Menu: 📖 Web Reader → ▶ Run Web Reader. Want to preview first? 🧪 Sample test (fixed https://apify.com/) uses the same key.', ''],
     ['Note', 'One API call reads one URL. Free plan = 100 calls/month → 100 page reads/month (responses are cached for 10 minutes on the server).', ''],
     ['Note', 'Pages that draw their content only in the browser (client-side SPAs, logged-in views) may return little text — there is no JavaScript execution. Try a docs / article URL or the site /llms.txt.', ''],
     ['Note', 'Public, keyless pages only: one URL over HTTPS (http is upgraded), redirects re-validated (max 3), no login, cookies, headless browser or API key.', ''],
@@ -245,8 +262,9 @@ function initSettingsSheet_(sheet) {
   // Input cell for the API key (yellow) and dropdowns for the fixed-choice settings.
   sheet.getRange('B2').setBackground('#fff2cc').setNote('Your own API key. Never paste a key into a sheet you share with others — use the menu "Save API key privately…" instead.');
   sheet.getRange('B3').setDataValidation(
-    SpreadsheetApp.newDataValidation().requireValueInList(['RapidAPI', 'API.market', 'Direct'], true).build()
+    SpreadsheetApp.newDataValidation().requireValueInList(['RapidAPI', 'API.market'], true).build()
   );
+  sheet.getRange('B3').setNote('Pick RapidAPI or API.market. The hub is gateway-only since Smart Data API v1.8.4 — a direct hub call answers HTTP 401 gateway_secret_required.');
   sheet.getRange('B5').setDataValidation(
     SpreadsheetApp.newDataValidation().requireNumberBetween(500, 200000).build()
   );
@@ -375,12 +393,15 @@ function runWebReader() {
   try {
     var settings = readSettings_(sheets.settings);
     var provider = PROVIDERS[settings.providerKey] || PROVIDERS.rapidapi;
+    if (provider.closed) {
+      throw new Error(directClosedMessage_());
+    }
     if (provider.needsKey && !settings.apiKey) {
       throw new Error(
-        'No API key yet. Paste your RapidAPI or API.market key into Settings!B2, ' +
-        'or pick Direct in Settings!B3 (the public hub needs no key), ' +
-        'or use menu → 🔑 Save API key privately… ' +
-        'To see the output first, run menu → 🧪 Free sample test (no API key).'
+        'No API key yet. Paste your RapidAPI (x-rapidapi-key) or API.market (x-api-market-key) key into Settings!B2 ' +
+        'for the Marketplace picked in Settings!B3, or use menu → 🔑 Save API key privately… ' +
+        'The hub is gateway-only (no keyless Direct mode since Smart Data API v1.8.4). ' +
+        'Free plans: RapidAPI BASIC (100 requests/month) or API.market Free Trial.'
       );
     }
 
@@ -512,22 +533,34 @@ function runWebReader() {
 }
 
 /**
- * Menu: 🧪 Free sample test (no API key)
- * Calls the public sample endpoint (fixed page https://apify.com/), writes one
- * row in URLs and its 3 JSON-LD items in JSON_LD. Costs 0 API calls.
+ * Menu: 🧪 Sample test (fixed https://apify.com/)
+ * Calls your marketplace gateway's /v1/web-reader/sample path with the key
+ * from Settings (fixed page https://apify.com/), writes one row in URLs and
+ * its 3 JSON-LD items in JSON_LD. The hub is gateway-only since the
+ * 2026-12-29 guard expansion (Smart Data API v1.8.4), so the sample goes
+ * through RapidAPI or API.market exactly like a normal call (a direct hub call
+ * without the gateway secret would answer HTTP 401 gateway_secret_required —
+ * this function never calls the hub directly).
  */
 function runWebReaderSample() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheets = ensureSheets_(ss);
   try {
-    ss.toast('Loading the free sample…', '📖 Web Reader', 10);
-    var resp = fetchJson_(FREE_SAMPLE_URL, {});
+    var settings = readSettings_(sheets.settings);
+    var provider = PROVIDERS[settings.providerKey] || PROVIDERS.rapidapi;
+    if (provider.closed) {
+      throw new Error(directClosedMessage_());
+    }
+    if (!settings.apiKey) {
+      throw new Error(sampleNeedsKeyMessage_());
+    }
+    ss.toast('Loading the sample (fixed https://apify.com/)…', '📖 Web Reader', 10);
+    var resp = callApi_(provider, settings, SAMPLE_PATH);
     if (resp.code !== 200 || !resp.body || resp.body.ok !== true) {
-      throw new Error('Free sample failed: ' + apiErrorMessage_(resp, { providerKey: 'direct' }));
+      throw new Error('Sample call failed: ' + apiErrorMessage_(resp, settings));
     }
     var body = resp.body;
     var url = body.input || body.url || 'https://apify.com/';
-    var settings = readSettings_(sheets.settings);
     var now = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm');
 
     // Use the row that already has this URL, otherwise the first empty row.
@@ -543,9 +576,9 @@ function runWebReaderSample() {
     }
 
     var out = urlRow_(url, body, settings, now);
-    out[1] = 'OK (free sample)';
+    out[1] = 'OK (sample)';
     out[COL_NOTES - 1] = trimNote_(String(out[COL_NOTES - 1] || '') +
-      ' Sample endpoint: fixed page https://apify.com/, no API key needed (includeLinks=false, so links[] is empty).');
+      ' Sample endpoint: fixed page https://apify.com/, called through the ' + provider.label + ' gateway (includeLinks=false, so links[] is empty).');
     sheets.urls.getRange(targetRow, URL_FIRST_COL, 1, URL_COL_COUNT).setValues([out]);
 
     var jsonLdRows = [];
@@ -559,13 +592,13 @@ function runWebReaderSample() {
     var jsonLdCount = writeRowsReplacing_(sheets.jsonld, JSONLD_HEADERS, jsonLdRows);
     var linkCount = writeRowsReplacing_(sheets.links, LINK_HEADERS, linkRows);
 
-    var summary = now + ' — free sample loaded for ' + url + ' at URLs row ' + targetRow +
-      ' (' + jsonLdCount + ' JSON-LD item(s), ' + linkCount + ' link row(s), 0 API calls used).';
+    var summary = now + ' — sample loaded for ' + url + ' at URLs row ' + targetRow +
+      ' (' + jsonLdCount + ' JSON-LD item(s), ' + linkCount + ' link row(s), 1 ' + provider.label + ' gateway request).';
     writeLastRun_(summary);
-    ss.toast(summary, '✅ Free sample loaded', 15);
+    ss.toast(summary, '✅ Sample loaded', 15);
   } catch (err) {
     var message = err && err.message ? err.message : String(err);
-    try { SpreadsheetApp.getUi().alert('Web Reader free sample: ' + message); } catch (e) {}
+    try { SpreadsheetApp.getUi().alert('Web Reader sample: ' + message); } catch (e) {}
   }
 }
 
@@ -640,6 +673,18 @@ function fetchJson_(url, headers) {
   return { code: code, body: body, text: text };
 }
 
+function callApi_(provider, settings, pathAndQuery) {
+  var url = provider.baseUrl + pathAndQuery;
+  var headers = {};
+  if (provider.keyHeader && settings.apiKey) headers[provider.keyHeader] = settings.apiKey;
+  if (provider.hostHeader && provider.host) headers[provider.hostHeader] = provider.host;
+  try {
+    return fetchJson_(url, headers);
+  } catch (netErr) {
+    return { code: 0, body: null, text: String(netErr && netErr.message ? netErr.message : netErr) };
+  }
+}
+
 function callWebReader_(targetUrl, settings) {
   var provider = PROVIDERS[settings.providerKey] || PROVIDERS.rapidapi;
   var params = [
@@ -649,15 +694,23 @@ function callWebReader_(targetUrl, settings) {
     'includeLinks=' + (settings.includeLinks ? 'true' : 'false'),
     'maxChars=' + encodeURIComponent(String(settings.maxChars))
   ];
-  var url = provider.baseUrl + '/v1/web-reader?' + params.join('&');
-  var headers = {};
-  if (provider.keyHeader && settings.apiKey) headers[provider.keyHeader] = settings.apiKey;
-  if (provider.hostHeader && provider.host) headers[provider.hostHeader] = provider.host;
-  try {
-    return fetchJson_(url, headers);
-  } catch (netErr) {
-    return { code: 0, body: null, text: String(netErr && netErr.message ? netErr.message : netErr) };
-  }
+
+  return callApi_(provider, settings, WEB_READER_PATH + '?' + params.join('&'));
+}
+
+function directClosedMessage_() {
+  return 'Direct hub calls are closed: since Smart Data API v1.8.4 (2026-12-29 guard expansion) /v1/web-reader and /v1/web-reader/sample are gateway-only, ' +
+    'so a direct call to hub.celldc.top without the gateway secret answers HTTP 401 gateway_secret_required. ' +
+    'Pick RapidAPI or API.market in Settings!B3 and paste your key in Settings!B2 (or menu → 🔑 Save API key privately…). ' +
+    'No subscription yet? Free plans: ' + PROVIDERS.rapidapi.signup + ' (BASIC, 100 requests/month) or ' + PROVIDERS.apimarket.signup + ' (Free Trial). ' +
+    'Pay per call without a key: https://hub.celldc.top/apps/smart-data-api/x402/web-reader ($0.01 USDC on Base).';
+}
+
+function sampleNeedsKeyMessage_() {
+  return 'The sample endpoint is gateway-only now (Smart Data API v1.8.4): it needs your RapidAPI or API.market key just like a normal call. ' +
+    'Paste your key in Settings!B2 (or menu → 🔑 Save API key privately…) and pick the matching Marketplace in Settings!B3. ' +
+    'Free plans: RapidAPI BASIC (100 requests/month) or API.market Free Trial. ' +
+    'Pay per call without a key: https://hub.celldc.top/apps/smart-data-api/x402/web-reader ($0.01 USDC on Base).';
 }
 
 function apiErrorMessage_(resp, settings) {
@@ -673,6 +726,11 @@ function apiErrorMessage_(resp, settings) {
     if (!detail && resp.body.message) detail = resp.body.message;
   }
   if (!detail && resp && resp.text) detail = String(resp.text).slice(0, 200).replace(/\s+/g, ' ').trim();
+  if (code === 'gateway_secret_required') {
+    return 'The web-reader hub routes are gateway-only (Smart Data API v1.8.4): a direct call without the gateway secret returns HTTP 401 gateway_secret_required. ' +
+      'Use the RapidAPI or API.market gateway URL with your key (Settings!B3 = RapidAPI or API.market, key in Settings!B2), ' +
+      'or pay per call at https://hub.celldc.top/apps/smart-data-api/x402/web-reader ($0.01 USDC on Base).';
+  }
   if (resp.code === 401 || resp.code === 403) {
     return 'API key rejected (HTTP ' + resp.code + '). Check the key for ' + provider.label +
       ' in Settings!B2 or save it again via 🔑 Save API key privately… — ' + detail;

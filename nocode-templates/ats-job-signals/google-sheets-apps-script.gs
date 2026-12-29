@@ -23,10 +23,21 @@
  *   • API.market — https://api.market/store/smart-data-api
  *                 (header x-api-market-key; product slug ats-job-signals-api — Live on API.market)
  *
- * Free sample test
- *   Menu → 🧪 Free sample test (no API key) calls the public sample
- *   endpoint (fixed company greenhouse:stripe, 5 jobs) and fills the
- *   sheets so you can see the output before subscribing. It costs 0 calls.
+ * Gateway-only since Smart Data API v1.8.4 (2026-12-29 guard expansion)
+ *   The hub's /v1/ats-jobs and /v1/ats-jobs/sample routes on
+ *   https://hub.celldc.top/apps/smart-data-api only accept requests that come
+ *   through the API.market or RapidAPI gateway. A direct hub call without the
+ *   gateway secret answers HTTP 401 gateway_secret_required, so this template
+ *   never calls the hub directly: pick RapidAPI or API.market in Settings!B3
+ *   and enter your key. No subscription? Pay per call at
+ *   https://hub.celldc.top/apps/smart-data-api/x402/ats-jobs
+ *   ($0.01 USDC on Base; needs an x402-capable client — not wired in here).
+ *
+ * Sample test
+ *   Menu → 🧪 Sample test (fixed greenhouse:stripe) calls your marketplace
+ *   gateway's /v1/ats-jobs/sample path with your key (fixed company
+ *   greenhouse:stripe, 5 jobs) and fills the sheets so you can see the output.
+ *   It is a normal gateway request, so it may count against your plan's quota.
  *
  * Security
  *   Nothing secret is stored in this file. The key lives only in your
@@ -40,7 +51,8 @@ var SETTINGS_SHEET = 'Settings';
 var COMPANIES_SHEET = 'Companies';
 var JOBS_SHEET = 'Jobs';
 
-var FREE_SAMPLE_URL = 'https://hub.celldc.top/apps/smart-data-api/v1/ats-jobs/sample';
+var ATS_PATH = '/v1/ats-jobs';
+var SAMPLE_PATH = '/v1/ats-jobs/sample'; // gateway-only since the 2026-12-29 guard — called via the selected marketplace
 var KEY_PROPERTY = 'ATS_SIGNALS_API_KEY';
 
 var PROVIDERS = {
@@ -115,7 +127,7 @@ function onOpen() {
     .createMenu('📊 ATS Job Signals')
     .addItem('1. Set up sheets (first time)', 'setupAtsSignals')
     .addItem('▶ Run ATS Job Signals', 'runAtsSignals')
-    .addItem('🧪 Free sample test (no API key)', 'runAtsSignalsSample')
+    .addItem('🧪 Sample test (fixed greenhouse:stripe)', 'runAtsSignalsSample')
     .addItem('🔑 Save API key privately…', 'saveApiKeyPrivately')
     .addItem('Clear results', 'clearAtsSignalsResults')
     .addToUi();
@@ -175,8 +187,8 @@ function styleHeader_(sheet, headers) {
 function initSettingsSheet_(sheet) {
   var rows = [
     ['ATS Job Signals — Settings', '', ''],
-    ['API key', '', 'Paste your RapidAPI (x-rapidapi-key) or API.market (x-api-market-key) key for the Marketplace you pick below. Leave it blank to try the free sample test.'],
-    ['Marketplace', 'RapidAPI', 'RapidAPI or API.market (choose from the dropdown).'],
+    ['API key', '', 'Paste your RapidAPI (x-rapidapi-key) or API.market (x-api-market-key) key for the Marketplace you pick below. Required — the hub is gateway-only since Smart Data API v1.8.4 (direct calls answer HTTP 401 gateway_secret_required).'],
+    ['Marketplace', 'RapidAPI', 'RapidAPI or API.market gateway (choose from the dropdown). Direct hub calls are closed — gateway-only since v1.8.4, HTTP 401 gateway_secret_required. Pay-per-call without a subscription: https://hub.celldc.top/apps/smart-data-api/x402/ats-jobs ($0.01 USDC on Base).'],
     ['ATS for bare slugs', 'auto', 'auto tries Greenhouse → Lever → Ashby. Or force greenhouse, lever or ashby for every bare slug (use ats:slug to mix boards).'],
     ['Max jobs per company (1–200)', 25, 'How many matching postings are listed per company on the Jobs sheet.'],
     ['Posted within days (blank or 0 = all, 1–365)', '', 'Only count postings published in the last N days (e.g. 7 or 30). Blank / 0 = every live posting.'],
@@ -191,9 +203,9 @@ function initSettingsSheet_(sheet) {
     ['HOW TO USE', '', ''],
     ['1', 'Paste your API key in cell B2 (yellow cell) — or use the menu: 🔑 Save API key privately…', ''],
     ['2', 'Type company boards in the Companies sheet, column A (e.g. stripe, greenhouse:stripe, lever:outreach, ashby:ramp).', ''],
-    ['3', 'Menu: 📊 ATS Job Signals → ▶ Run ATS Job Signals. No key yet? Run 🧪 Free sample test (no API key).', ''],
+    ['3', 'Menu: 📊 ATS Job Signals → ▶ Run ATS Job Signals. Want to preview first? 🧪 Sample test (fixed greenhouse:stripe) uses the same key.', ''],
     ['Note', 'Each API call covers up to 10 companies. Free BASIC plan = 100 calls/month → up to 1,000 boards/month.', ''],
-    ['Note', 'The free sample test calls the public sample endpoint (fixed company greenhouse:stripe, 5 jobs) and costs 0 calls.', ''],
+    ['Note', 'The sample test calls your marketplace gateway\'s /v1/ats-jobs/sample path (fixed company greenhouse:stripe, 5 jobs) with your key — a normal gateway request that may count against your plan. The hub URL called directly answers HTTP 401 gateway_secret_required.', ''],
     ['Note', 'hiringVelocitySignal: surge = 5+ postings in 7 days and a 7-day rate ≥ 1.5× the prior 23-day rate (or 3+ postings and ≥ 20% of openings posted in 7 days); active = 1+ in 7 days (or 3+ in 30 days); steady = otherwise.', ''],
     ['Last run', '', '']
   ];
@@ -208,6 +220,7 @@ function initSettingsSheet_(sheet) {
   sheet.getRange('B3').setDataValidation(
     SpreadsheetApp.newDataValidation().requireValueInList(['RapidAPI', 'API.market'], true).build()
   );
+  sheet.getRange('B3').setNote('Pick RapidAPI or API.market. The hub is gateway-only since Smart Data API v1.8.4 — a direct hub call answers HTTP 401 gateway_secret_required.');
   sheet.getRange('B4').setDataValidation(
     SpreadsheetApp.newDataValidation().requireValueInList(['auto', 'greenhouse', 'lever', 'ashby'], true).build()
   );
@@ -370,9 +383,10 @@ function runAtsSignals() {
     var settings = readSettings_(sheets.settings);
     if (!settings.apiKey) {
       throw new Error(
-        'No API key yet. Paste your RapidAPI or API.market key into Settings!B2, ' +
-        'or use menu → 🔑 Save API key privately… ' +
-        'To see the output first, run menu → 🧪 Free sample test (no API key).'
+        'No API key yet. Paste your RapidAPI (x-rapidapi-key) or API.market (x-api-market-key) key into Settings!B2 ' +
+        'for the Marketplace picked in Settings!B3, or use menu → 🔑 Save API key privately… ' +
+        'The hub is gateway-only (no keyless Direct mode since Smart Data API v1.8.4). ' +
+        'Free plans: RapidAPI BASIC (100 requests/month) or API.market Free Trial.'
       );
     }
 
@@ -498,18 +512,28 @@ function runAtsSignals() {
 }
 
 /**
- * Menu: 🧪 Free sample test (no API key)
- * Calls the public sample endpoint (fixed company greenhouse:stripe, 5 jobs),
- * writes one row in Companies + its 5 jobs in Jobs. Costs 0 API calls.
+ * Menu: 🧪 Sample test (fixed greenhouse:stripe)
+ * Calls your marketplace gateway's /v1/ats-jobs/sample path with the key from
+ * Settings (fixed company greenhouse:stripe, 5 jobs), writes one row in
+ * Companies + its 5 jobs in Jobs. The hub is gateway-only since the
+ * 2026-12-29 guard expansion (Smart Data API v1.8.4), so the sample goes
+ * through RapidAPI or API.market exactly like a normal call (a direct hub call
+ * without the gateway secret would answer HTTP 401 gateway_secret_required —
+ * this function never calls the hub directly).
  */
 function runAtsSignalsSample() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheets = ensureSheets_(ss);
   try {
-    SpreadsheetApp.getActiveSpreadsheet().toast('Loading the free sample…', '📊 ATS Job Signals', 10);
-    var resp = fetchJson_(FREE_SAMPLE_URL, {});
+    var settings = readSettings_(sheets.settings);
+    var provider = PROVIDERS[settings.providerKey] || PROVIDERS.rapidapi;
+    if (!settings.apiKey) {
+      throw new Error(sampleNeedsKeyMessage_());
+    }
+    SpreadsheetApp.getActiveSpreadsheet().toast('Loading the sample (fixed greenhouse:stripe)…', '📊 ATS Job Signals', 10);
+    var resp = callApi_(provider, settings, SAMPLE_PATH);
     if (resp.code !== 200 || !resp.body || resp.body.ok !== true) {
-      throw new Error('Free sample failed: ' + apiErrorMessage_(resp, { providerKey: 'rapidapi' }));
+      throw new Error('Sample call failed: ' + apiErrorMessage_(resp, settings));
     }
     var body = resp.body;
     var result = (Array.isArray(body.results) && body.results[0]) || body;
@@ -531,8 +555,8 @@ function runAtsSignalsSample() {
     }
 
     var out = companyRow_(boardKey, result, body.complete !== false, body.warnings || [], now);
-    out[1] = 'OK (free sample)';
-    out[20] = trimNote_(out[20] + ' Sample endpoint: fixed company greenhouse:stripe, 5 jobs, no API key needed.');
+    out[1] = 'OK (sample)';
+    out[20] = trimNote_(out[20] + ' Sample endpoint: fixed company greenhouse:stripe, 5 jobs, called through the ' + provider.label + ' gateway.');
     sheets.companies.getRange(targetRow, COMPANY_FIRST_COL, 1, COMPANY_COL_COUNT).setValues([out]);
 
     var jobRows = [];
@@ -542,13 +566,13 @@ function runAtsSignalsSample() {
     }
     var jobCount = writeJobRows_(sheets.jobs, jobRows);
 
-    var summary = now + ' — free sample loaded for ' + boardKey + ' at Companies row ' + targetRow +
-      ' (' + jobCount + ' job row(s), 0 API calls used).';
+    var summary = now + ' — sample loaded for ' + boardKey + ' at Companies row ' + targetRow +
+      ' (' + jobCount + ' job row(s), 1 ' + provider.label + ' gateway request).';
     writeLastRun_(summary);
-    SpreadsheetApp.getActiveSpreadsheet().toast(summary, '✅ Free sample loaded', 15);
+    SpreadsheetApp.getActiveSpreadsheet().toast(summary, '✅ Sample loaded', 15);
   } catch (err) {
     var message = err && err.message ? err.message : String(err);
-    try { SpreadsheetApp.getUi().alert('ATS Job Signals free sample: ' + message); } catch (e) {}
+    try { SpreadsheetApp.getUi().alert('ATS Job Signals sample: ' + message); } catch (e) {}
   }
 }
 
@@ -619,6 +643,18 @@ function fetchJson_(url, headers) {
   return { code: code, body: body, text: text };
 }
 
+function callApi_(provider, settings, pathAndQuery) {
+  var url = provider.baseUrl + pathAndQuery;
+  var headers = {};
+  if (provider.keyHeader && settings.apiKey) headers[provider.keyHeader] = settings.apiKey;
+  if (provider.hostHeader && provider.host) headers[provider.hostHeader] = provider.host;
+  try {
+    return fetchJson_(url, headers);
+  } catch (netErr) {
+    return { code: 0, body: null, text: String(netErr && netErr.message ? netErr.message : netErr) };
+  }
+}
+
 function callAtsJobs_(boards, settings) {
   var provider = PROVIDERS[settings.providerKey] || PROVIDERS.rapidapi;
   var params = [
@@ -633,25 +669,34 @@ function callAtsJobs_(boards, settings) {
   if (settings.departments) params.push('departments=' + encodeURIComponent(settings.departments));
   if (settings.keywords) params.push('keyword=' + encodeURIComponent(settings.keywords));
 
-  var url = provider.baseUrl + '/v1/ats-jobs?' + params.join('&');
-  var headers = {};
-  headers[provider.keyHeader] = settings.apiKey;
-  if (provider.hostHeader && provider.host) headers[provider.hostHeader] = provider.host;
-  try {
-    return fetchJson_(url, headers);
-  } catch (netErr) {
-    return { code: 0, body: null, text: String(netErr && netErr.message ? netErr.message : netErr) };
-  }
+  return callApi_(provider, settings, ATS_PATH + '?' + params.join('&'));
+}
+
+function sampleNeedsKeyMessage_() {
+  return 'The sample endpoint is gateway-only now (Smart Data API v1.8.4): it needs your RapidAPI or API.market key just like a normal call. ' +
+    'Paste your key in Settings!B2 (or menu → 🔑 Save API key privately…) and pick the matching Marketplace in Settings!B3. ' +
+    'Free plans: RapidAPI BASIC (100 requests/month) or API.market Free Trial. ' +
+    'Pay per call without a key: https://hub.celldc.top/apps/smart-data-api/x402/ats-jobs ($0.01 USDC on Base).';
 }
 
 function apiErrorMessage_(resp, settings) {
   var provider = PROVIDERS[settings.providerKey] || PROVIDERS.rapidapi;
   var detail = '';
+  var code = '';
   if (resp && resp.body) {
-    if (resp.body.error && resp.body.error.message) detail = resp.body.error.message;
-    else if (resp.body.message) detail = resp.body.message;
+    if (resp.body.error) {
+      if (resp.body.error.code) code = resp.body.error.code;
+      if (resp.body.error.message) detail = resp.body.error.message;
+      else if (typeof resp.body.error === 'string') detail = resp.body.error;
+    }
+    if (!detail && resp.body.message) detail = resp.body.message;
   }
   if (!detail && resp && resp.text) detail = String(resp.text).slice(0, 200);
+  if (code === 'gateway_secret_required') {
+    return 'The ats-jobs hub routes are gateway-only (Smart Data API v1.8.4): a direct call without the gateway secret returns HTTP 401 gateway_secret_required. ' +
+      'Use the RapidAPI or API.market gateway URL with your key (Settings!B3 = RapidAPI or API.market, key in Settings!B2), ' +
+      'or pay per call at https://hub.celldc.top/apps/smart-data-api/x402/ats-jobs ($0.01 USDC on Base).';
+  }
   if (resp.code === 401 || resp.code === 403) {
     return 'API key rejected (HTTP ' + resp.code + '). Check the key for ' + provider.label +
       ' in Settings!B2 or save it again via 🔑 Save API key privately… — ' + detail;

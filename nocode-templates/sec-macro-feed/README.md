@@ -7,7 +7,8 @@ daily market-intelligence workbook for investors, analysts and marketers:
   **Insider Trades** (SEC Form 4 — insider buys, sells, cluster buys and a signal score),
   **13F Flows** (what famous funds reported buying and selling, with an estimated dollar flow and a
   0–100 conviction score) and **Macro Calendar** (upcoming and released economic events with a
-  ±N-minute trading pause flag). Includes a **free sample test** (no API key).
+  ±N-minute trading pause flag). Includes a **sample test** that calls your marketplace gateway's
+  three light endpoints with your key (the hub is gateway-only — see below).
 - **`n8n-sec-macro-workflow.json`** — n8n. Schedule Trigger → Config → **SEC Form 4** → Google
   Sheets → **SEC 13F** → Google Sheets → **Macro calendar** → Google Sheets → optional **Slack**
   digest. Import and run.
@@ -19,12 +20,15 @@ economic-calendar feeds.
 > 2026-12-21) — links and free plans below. One full refresh uses **3 calls** (one per feed);
 > free plans give **100 calls/month**, so a once-a-day refresh fits inside the free tier.
 >
-> **Free preview with no key** (light live call to the public API hub — 0 marketplace calls):
-> - Form 4 — `https://hub.celldc.top/apps/smart-data-api/v1/sec-form4?maxFilings=60&minTransactionUsd=50000&transactionCodes=P,S`
-> - 13F — `https://hub.celldc.top/apps/smart-data-api/v1/sec-13f?maxResults=10&sortBy=conviction`
-> - Macro — `https://hub.celldc.top/apps/smart-data-api/v1/macro-calendar?currencies=USD,EUR&windowDays=2&pastDays=1&maxEvents=10`
+> **Free preview? Gateway-only since the 2026-12-29 guard expansion (Smart Data API v1.8.4):**
+> `/v1/sec-form4`, `/v1/sec-13f` and `/v1/macro-calendar` on `hub.celldc.top` answer **HTTP 401
+> `gateway_secret_required`** without the gateway secret, so call them through your marketplace
+> gateway (RapidAPI or API.market URL below) with your key — or pay per call with the keyless x402
+> aliases `/x402/sec-form4` ($0.005), `/x402/sec-13f` ($0.01) and `/x402/macro-calendar` ($0.003).
+> The Google Sheets **🧪 Sample test (3 light calls)** uses your key for the same three light calls
+> (3 gateway requests that may count against your plan).
 >
-> Captured real rows (no key, offline): [`samples/11_sec_13f_flow.json`](../../samples/11_sec_13f_flow.json),
+> Captured real rows (offline): [`samples/11_sec_13f_flow.json`](../../samples/11_sec_13f_flow.json),
 > [`samples/06_sec_form4_cluster_buys.json`](../../samples/06_sec_form4_cluster_buys.json),
 > [`samples/08_macro_calendar_guard.json`](../../samples/08_macro_calendar_guard.json).
 
@@ -143,9 +147,11 @@ copy your key from the API playground / *My Apps* (the `x-rapidapi-key` value).
 **API.market steps** — open the store page → subscribe (Free Trial or Basic) → copy your key
 (`x-api-market-key`).
 
-> Want to see real output before subscribing? Run the **free sample test** in the Google Sheets
-> template (menu → 🧪 Free sample test (no API key)). It makes three light live calls to the public
-> API hub and costs **0 marketplace calls**.
+> Want to see real output before subscribing? Run the **sample test** in the Google Sheets
+> template (menu → 🧪 Sample test (3 light calls)) — it calls your marketplace gateway's three
+> light endpoints (`/v1/sec-form4`, `/v1/sec-13f`, `/v1/macro-calendar`) with your key: 3 gateway
+> requests that may count against your plan. The hub called directly answers **HTTP 401
+> `gateway_secret_required`** since Smart Data API v1.8.4.
 
 ---
 
@@ -157,12 +163,16 @@ copy your key from the API playground / *My Apps* (the `x-rapidapi-key` value).
 3. Reload the Google Sheet tab. A new menu **📈 SEC & Macro Feed** appears next to *Help*.
 4. Menu **📈 SEC & Macro Feed → 1. Set up sheets (first time)**. It creates four tabs:
    **Settings**, **Insider Trades**, **13F Flows**, **Macro Calendar**.
-5. Try it with no key first: **📈 SEC & Macro Feed → 🧪 Free sample test (no API key)**.
-   Live preview rows land in all three tabs (10 Form 4 rows, 10 13F rows, 10 macro events at the
-   time of writing) and **Settings!B29** shows the macro guard. This uses 0 marketplace calls.
+5. *(Preview first? After pasting your key in step 6, menu **📈 SEC & Macro Feed → 🧪 Sample test
+   (3 light calls)** calls your marketplace gateway's three light endpoints with your key — 3
+   gateway requests that may count on your plan. Live preview rows land in all three tabs
+   (10 Form 4 rows, 10 13F rows, 10 macro events at the time of writing) and **Settings!B29**
+   shows the macro guard. The hub called directly is gateway-only: HTTP 401
+   `gateway_secret_required`.)*
 6. Paste your API key into **Settings!B2** (the yellow cell) and pick **RapidAPI** or
-   **API.market** in **Settings!B3**. *(Optional, safer: menu → 🔑 Save API key privately… —
-   the key is kept in this script's Properties, not in the sheet.)*
+   **API.market** in **Settings!B3** — a key is required for every call, the sample included
+   (the hub is gateway-only since Smart Data API v1.8.4). *(Optional, safer: menu → 🔑 Save API
+   key privately… — the key is kept in this script's Properties, not in the sheet.)*
 7. Open **Settings!B2** and adjust the filters you care about (Form 4 min transaction USD,
    tickers watchlist, 13F funds / tickers, macro currencies / window days …) — see the table below.
 8. Menu **📈 SEC & Macro Feed → ▶ Refresh all (Form 4 + 13F + Macro)**. The three tabs are
@@ -427,9 +437,15 @@ same options as a JSON `POST` body or comma-separated `GET` query parameters.
 }
 ```
 
-**Examples (free preview via the public hub — no key):**
+**Direct hub calls are gateway-only (since Smart Data API v1.8.4, 2026-12-29 guard expansion).**
+`/v1/sec-form4`, `/v1/sec-13f` and `/v1/macro-calendar` answer **HTTP 401
+`gateway_secret_required`** without the gateway secret header (`x-api-market-gateway-secret` for
+API.market, `X-RapidAPI-Proxy-Secret` for RapidAPI) — so external callers use the RapidAPI or
+API.market gateway URL below with their key, or the x402 routes (`/x402/sec-form4` $0.005,
+`/x402/sec-13f` $0.01, `/x402/macro-calendar` $0.003):
 
 ```bash
+# → 401 gateway_secret_required without the gateway secret (gateway-only since the v1.8.4 guard)
 curl -s 'https://hub.celldc.top/apps/smart-data-api/v1/sec-form4?maxFilings=60&minTransactionUsd=50000&transactionCodes=P,S'
 curl -s 'https://hub.celldc.top/apps/smart-data-api/v1/sec-13f?maxResults=10&sortBy=conviction'
 curl -s 'https://hub.celldc.top/apps/smart-data-api/v1/macro-calendar?currencies=USD,EUR&windowDays=2&pastDays=1&maxEvents=10'
@@ -481,6 +497,7 @@ curl -s 'https://prod.api.market/api/v1/smart-data-api/smart-data-api/v1/sec-for
 | Symptom | Fix |
 | --- | --- |
 | `API key rejected (HTTP 401)` | Wrong key or wrong **Marketplace** selected in Settings!B3. RapidAPI keys go with RapidAPI, API.market keys with API.market. Make sure you subscribed (free plan is enough) |
+| `HTTP 401 gateway_secret_required` | A direct hub call without the gateway secret. The hub is gateway-only since Smart Data API v1.8.4 — pick **RapidAPI** or **API.market** in Settings!B3 and use your key (or pay per call at `/x402/sec-form4` $0.005, `/x402/sec-13f` $0.01, `/x402/macro-calendar` $0.003) |
 | `Rate limit or monthly quota reached (HTTP 429)` | You used the plan's monthly calls (free = 100). Wait for the reset or upgrade, or use the single-feed menu items |
 | `Bad request (HTTP 400)` | A filter value is out of range (e.g. `maxFilings` below 10, `maxResults` above 1000, an unknown preset fund key) |
 | Form 4 sheet is empty | No trades matched the filters (e.g. `minTransactionUsd` too high or a ticker watchlist with no Form 4s in 30 days). Lower the minimum or clear the ticker list |
@@ -496,7 +513,7 @@ curl -s 'https://prod.api.market/api/v1/smart-data-api/smart-data-api/v1/sec-for
 
 | File | What it is |
 | --- | --- |
-| [`google-sheets-apps-script.gs`](google-sheets-apps-script.gs) | Google Sheets Apps Script (menu: setup, refresh all, single-feed refresh, free sample test, private key, clear) |
+| [`google-sheets-apps-script.gs`](google-sheets-apps-script.gs) | Google Sheets Apps Script (menu: setup, refresh all, single-feed refresh, sample test (3 light calls), private key, clear) |
 | [`n8n-sec-macro-workflow.json`](n8n-sec-macro-workflow.json) | Importable n8n workflow (Schedule → Form 4 → Sheets → 13F → Sheets → Macro → Sheets → Slack) |
 | [`README.md`](README.md) | This guide |
 

@@ -28,13 +28,23 @@
  *                 (free plan: 100 requests/month; header x-rapidapi-key)
  *   • API.market — https://api.market/store/smart-data-api
  *                 (header x-api-market-key; product slug saas-monitor-api — Live on API.market)
- *   • Direct     — https://hub.celldc.top/apps/smart-data-api
- *                 (the public hub needs no API key)
  *
- * Free sample test
- *   Menu → 🧪 Free sample test (no API key) calls the public sample
- *   endpoint (fixed domain linear.app) and fills the sheets so you can see
- *   the output before subscribing. It costs 0 calls.
+ * Gateway-only since Smart Data API v1.8.4 (2026-12-29 guard expansion)
+ *   The hub's /v1/saas-monitor and /v1/saas-monitor/sample routes on
+ *   https://hub.celldc.top/apps/smart-data-api only accept requests that come
+ *   through the API.market or RapidAPI gateway. A direct hub call without the
+ *   gateway secret answers HTTP 401 gateway_secret_required, so this template
+ *   no longer calls the hub directly: pick RapidAPI or API.market in
+ *   Settings!B3 and enter your key. A sheet still set to Direct shows a clear
+ *   error instead of making the call. No subscription? Pay per call at
+ *   https://hub.celldc.top/apps/smart-data-api/x402/saas-monitor
+ *   ($0.01 USDC on Base; needs an x402-capable client — not wired in here).
+ *
+ * Sample test
+ *   Menu → 🧪 Sample test (fixed linear.app) calls your marketplace gateway's
+ *   /v1/saas-monitor/sample path with your key (fixed domain linear.app) and
+ *   fills the sheets so you can see the output. It is a normal gateway
+ *   request, so it may count against your plan's quota.
  *
  * Security
  *   Nothing secret is stored in this file. The key lives only in your
@@ -50,7 +60,8 @@ var PLANS_SHEET = 'Plans';
 var CHANGELOG_SHEET = 'Changelog';
 var CHANGES_SHEET = 'Changes';
 
-var FREE_SAMPLE_URL = 'https://hub.celldc.top/apps/smart-data-api/v1/saas-monitor/sample';
+var MONITOR_PATH = '/v1/saas-monitor';
+var SAMPLE_PATH = '/v1/saas-monitor/sample'; // gateway-only since the 2026-12-29 guard — called via the selected marketplace
 var KEY_PROPERTY = 'SAAS_MONITOR_API_KEY';
 
 var PROVIDERS = {
@@ -72,14 +83,20 @@ var PROVIDERS = {
     needsKey: true,
     signup: 'https://api.market/store/smart-data-api'
   },
+  // Kept only so a sheet that still says "Direct" gets a clear, local error.
+  // The hub is gateway-only since Smart Data API v1.8.4: a direct call to
+  // /v1/saas-monitor or /v1/saas-monitor/sample without the gateway secret
+  // answers HTTP 401 gateway_secret_required. This template never calls the
+  // hub directly — baseUrl is deliberately null.
   direct: {
-    label: 'Direct (hub.celldc.top)',
-    baseUrl: 'https://hub.celldc.top/apps/smart-data-api',
+    label: 'Direct hub (closed — gateway-only since v1.8.4)',
+    baseUrl: null,
     keyHeader: null,
     hostHeader: null,
     host: null,
     needsKey: false,
-    signup: 'https://hub.celldc.top/apps/smart-data-api'
+    closed: true,
+    signup: 'https://api.market/store/smart-data-api'
   }
 };
 
@@ -148,7 +165,7 @@ function onOpen() {
     .createMenu('🧩 SaaS Monitor')
     .addItem('1. Set up sheets (first time)', 'setupSaasMonitor')
     .addItem('▶ Run SaaS Monitor', 'runSaasMonitor')
-    .addItem('🧪 Free sample test (no API key)', 'runSaasMonitorSample')
+    .addItem('🧪 Sample test (fixed linear.app)', 'runSaasMonitorSample')
     .addItem('🔑 Save API key privately…', 'saveApiKeyPrivately')
     .addItem('Clear results', 'clearSaasMonitorResults')
     .addToUi();
@@ -226,8 +243,8 @@ function styleHeader_(sheet, headers) {
 function initSettingsSheet_(sheet) {
   var rows = [
     ['SaaS Pricing & Changelog Monitor — Settings', '', ''],
-    ['API key', '', 'Paste your RapidAPI (x-rapidapi-key) or API.market (x-api-market-key) key for the Marketplace you pick below. Not needed for Direct or the free sample test.'],
-    ['Marketplace', 'RapidAPI', 'RapidAPI, API.market or Direct (the public hub — no API key needed). Choose from the dropdown.'],
+    ['API key', '', 'Paste your RapidAPI (x-rapidapi-key) or API.market (x-api-market-key) key for the Marketplace you pick below. Required — the hub is gateway-only since Smart Data API v1.8.4 (direct calls answer HTTP 401 gateway_secret_required).'],
+    ['Marketplace', 'RapidAPI', 'RapidAPI or API.market gateway (choose from the dropdown). Direct hub calls are closed — gateway-only since v1.8.4, HTTP 401 gateway_secret_required. Pay-per-call without a subscription: https://hub.celldc.top/apps/smart-data-api/x402/saas-monitor ($0.01 USDC on Base).'],
     ['Include pricing (TRUE/FALSE)', true, 'Auto-discover the pricing page and extract plan tiers, prices, billing hints, pricingHash and pricingTextHash.'],
     ['Include changelog (TRUE/FALSE)', true, 'Auto-discover the changelog page and its RSS/Atom feed and return the latest items + changelogHash.'],
     ['Include llms.txt (TRUE/FALSE)', true, 'Check /llms.txt (exists, title, summary, sections, link count) — an AI/agent-readiness signal.'],
@@ -240,9 +257,9 @@ function initSettingsSheet_(sheet) {
     ['Custom llms.txt path (optional)', '', 'Optional, e.g. /llms.txt — same host/root domain. Leave empty to check /llms.txt.'],
     ['', '', ''],
     ['HOW TO USE', '', ''],
-    ['1', 'Paste your API key in cell B2 (yellow cell) — or use the menu: 🔑 Save API key privately… (not needed for Direct).', ''],
+    ['1', 'Paste your API key in cell B2 (yellow cell) — or use the menu: 🔑 Save API key privately… — and pick RapidAPI or API.market in B3.', ''],
     ['2', 'Type competitor SaaS domains in the Domains sheet, column A (e.g. linear.app, supabase.com, https://posthog.com/pricing).', ''],
-    ['3', 'Menu: 🧩 SaaS Monitor → ▶ Run SaaS Monitor. No key yet? Run 🧪 Free sample test (no API key).', ''],
+    ['3', 'Menu: 🧩 SaaS Monitor → ▶ Run SaaS Monitor. Want to preview first? 🧪 Sample test (fixed linear.app) uses the same key.', ''],
     ['Note', 'One API call monitors one domain. Free plan = 100 calls/month → 100 domain checks/month (each check compares against the stored hashes).', ''],
     ['Note', 'The first run for a domain stores a baseline (Pricing changed / Changelog changed = Baseline). From the next run, Yes means the hash differs from the stored one — the old and new hashes are logged on the Changes sheet.', ''],
     ['Note', 'Public, keyless pages only: homepage, auto-discovered pricing page, changelog page + RSS/Atom feed, /llms.txt. No login, cookie, headless browser or API key is used.', ''],
@@ -257,8 +274,9 @@ function initSettingsSheet_(sheet) {
   // Input cell for the API key (yellow) and dropdowns for the fixed-choice settings.
   sheet.getRange('B2').setBackground('#fff2cc').setNote('Your own API key. Never paste a key into a sheet you share with others — use the menu "Save API key privately…" instead.');
   sheet.getRange('B3').setDataValidation(
-    SpreadsheetApp.newDataValidation().requireValueInList(['RapidAPI', 'API.market', 'Direct'], true).build()
+    SpreadsheetApp.newDataValidation().requireValueInList(['RapidAPI', 'API.market'], true).build()
   );
+  sheet.getRange('B3').setNote('Pick RapidAPI or API.market. The hub is gateway-only since Smart Data API v1.8.4 — a direct hub call answers HTTP 401 gateway_secret_required.');
   sheet.getRange('B7').setDataValidation(
     SpreadsheetApp.newDataValidation().requireNumberBetween(1, 10).build()
   );
@@ -393,12 +411,15 @@ function runSaasMonitor() {
   try {
     var settings = readSettings_(sheets.settings);
     var provider = PROVIDERS[settings.providerKey] || PROVIDERS.rapidapi;
+    if (provider.closed) {
+      throw new Error(directClosedMessage_());
+    }
     if (provider.needsKey && !settings.apiKey) {
       throw new Error(
-        'No API key yet. Paste your RapidAPI or API.market key into Settings!B2, ' +
-        'or pick Direct in Settings!B3 (the public hub needs no key), ' +
-        'or use menu → 🔑 Save API key privately… ' +
-        'To see the output first, run menu → 🧪 Free sample test (no API key).'
+        'No API key yet. Paste your RapidAPI (x-rapidapi-key) or API.market (x-api-market-key) key into Settings!B2 ' +
+        'for the Marketplace picked in Settings!B3, or use menu → 🔑 Save API key privately… ' +
+        'The hub is gateway-only (no keyless Direct mode since Smart Data API v1.8.4). ' +
+        'Free plans: RapidAPI BASIC (100 requests/month) or API.market Free Trial.'
       );
     }
 
@@ -568,19 +589,31 @@ function runSaasMonitor() {
 }
 
 /**
- * Menu: 🧪 Free sample test (no API key)
- * Calls the public sample endpoint (fixed domain linear.app), writes one row
- * in Domains + the sample's plan tiers in Plans + changelog items in
- * Changelog. Costs 0 API calls.
+ * Menu: 🧪 Sample test (fixed linear.app)
+ * Calls your marketplace gateway's /v1/saas-monitor/sample path with the key
+ * from Settings (fixed domain linear.app), writes one row in Domains + the
+ * sample's plan tiers in Plans + changelog items in Changelog. The hub is
+ * gateway-only since the 2026-12-29 guard expansion (Smart Data API v1.8.4),
+ * so the sample goes through RapidAPI or API.market exactly like a normal call
+ * (a direct hub call without the gateway secret would answer HTTP 401
+ * gateway_secret_required — this function never calls the hub directly).
  */
 function runSaasMonitorSample() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheets = ensureSheets_(ss);
   try {
-    ss.toast('Loading the free sample…', '🧩 SaaS Monitor', 10);
-    var resp = fetchJson_(FREE_SAMPLE_URL, {});
+    var settings = readSettings_(sheets.settings);
+    var provider = PROVIDERS[settings.providerKey] || PROVIDERS.rapidapi;
+    if (provider.closed) {
+      throw new Error(directClosedMessage_());
+    }
+    if (!settings.apiKey) {
+      throw new Error(sampleNeedsKeyMessage_());
+    }
+    ss.toast('Loading the sample (fixed linear.app)…', '🧩 SaaS Monitor', 10);
+    var resp = callApi_(provider, settings, SAMPLE_PATH);
     if (resp.code !== 200 || !resp.body || resp.body.ok !== true) {
-      throw new Error('Free sample failed: ' + apiErrorMessage_(resp, { providerKey: 'direct' }));
+      throw new Error('Sample call failed: ' + apiErrorMessage_(resp, settings));
     }
     var body = resp.body;
     var domain = body.domain || body.input || 'linear.app';
@@ -614,8 +647,8 @@ function runSaasMonitorSample() {
       changelogChanged: changelog && changelog.found ? changeText_(changelog.changed, prev.changelogHash, freshChangelogHash) : 'n/a'
     };
     var out = domainRow_(domain, rec, prev, now);
-    out[1] = 'OK (free sample)';
-    out[16] = trimNote_(String(out[16] || '') + ' Sample endpoint: fixed domain linear.app, no API key needed.').replace(/^\s+/, '');
+    out[1] = 'OK (sample)';
+    out[16] = trimNote_(String(out[16] || '') + ' Sample endpoint: fixed domain linear.app, called through the ' + provider.label + ' gateway.').replace(/^\s+/, '');
     sheets.domains.getRange(targetRow, DOMAIN_FIRST_COL, 1, DOMAIN_COL_COUNT).setValues([out]);
 
     var planRows = [];
@@ -625,13 +658,13 @@ function runSaasMonitorSample() {
     var planCount = writePlanRows_(sheets.plans, planRows);
     var changelogCount = writeChangelogRows_(sheets.changelog, changelogRows);
 
-    var summary = now + ' — free sample loaded for ' + domain + ' at Domains row ' + targetRow +
-      ' (' + planCount + ' plan row(s), ' + changelogCount + ' changelog item(s), 0 API calls used).';
+    var summary = now + ' — sample loaded for ' + domain + ' at Domains row ' + targetRow +
+      ' (' + planCount + ' plan row(s), ' + changelogCount + ' changelog item(s), 1 ' + provider.label + ' gateway request).';
     writeLastRun_(summary);
-    ss.toast(summary, '✅ Free sample loaded', 15);
+    ss.toast(summary, '✅ Sample loaded', 15);
   } catch (err) {
     var message = err && err.message ? err.message : String(err);
-    try { SpreadsheetApp.getUi().alert('SaaS Monitor free sample: ' + message); } catch (e) {}
+    try { SpreadsheetApp.getUi().alert('SaaS Monitor sample: ' + message); } catch (e) {}
   }
 }
 
@@ -706,6 +739,18 @@ function fetchJson_(url, headers) {
   return { code: code, body: body, text: text };
 }
 
+function callApi_(provider, settings, pathAndQuery) {
+  var url = provider.baseUrl + pathAndQuery;
+  var headers = {};
+  if (provider.keyHeader && settings.apiKey) headers[provider.keyHeader] = settings.apiKey;
+  if (provider.hostHeader && provider.host) headers[provider.hostHeader] = provider.host;
+  try {
+    return fetchJson_(url, headers);
+  } catch (netErr) {
+    return { code: 0, body: null, text: String(netErr && netErr.message ? netErr.message : netErr) };
+  }
+}
+
 function callSaasMonitor_(domain, target, settings) {
   var provider = PROVIDERS[settings.providerKey] || PROVIDERS.rapidapi;
   var params = [
@@ -725,15 +770,22 @@ function callSaasMonitor_(domain, target, settings) {
   if (settings.changelogPath) params.push('changelogPath=' + encodeURIComponent(settings.changelogPath));
   if (settings.llmsPath) params.push('llmsPath=' + encodeURIComponent(settings.llmsPath));
 
-  var url = provider.baseUrl + '/v1/saas-monitor?' + params.join('&');
-  var headers = {};
-  if (provider.keyHeader && settings.apiKey) headers[provider.keyHeader] = settings.apiKey;
-  if (provider.hostHeader && provider.host) headers[provider.hostHeader] = provider.host;
-  try {
-    return fetchJson_(url, headers);
-  } catch (netErr) {
-    return { code: 0, body: null, text: String(netErr && netErr.message ? netErr.message : netErr) };
-  }
+  return callApi_(provider, settings, MONITOR_PATH + '?' + params.join('&'));
+}
+
+function directClosedMessage_() {
+  return 'Direct hub calls are closed: since Smart Data API v1.8.4 (2026-12-29 guard expansion) /v1/saas-monitor and /v1/saas-monitor/sample are gateway-only, ' +
+    'so a direct call to hub.celldc.top without the gateway secret answers HTTP 401 gateway_secret_required. ' +
+    'Pick RapidAPI or API.market in Settings!B3 and paste your key in Settings!B2 (or menu → 🔑 Save API key privately…). ' +
+    'No subscription yet? Free plans: ' + PROVIDERS.rapidapi.signup + ' (BASIC, 100 requests/month) or ' + PROVIDERS.apimarket.signup + ' (Free Trial). ' +
+    'Pay per call without a key: https://hub.celldc.top/apps/smart-data-api/x402/saas-monitor ($0.01 USDC on Base).';
+}
+
+function sampleNeedsKeyMessage_() {
+  return 'The sample endpoint is gateway-only now (Smart Data API v1.8.4): it needs your RapidAPI or API.market key just like a normal call. ' +
+    'Paste your key in Settings!B2 (or menu → 🔑 Save API key privately…) and pick the matching Marketplace in Settings!B3. ' +
+    'Free plans: RapidAPI BASIC (100 requests/month) or API.market Free Trial. ' +
+    'Pay per call without a key: https://hub.celldc.top/apps/smart-data-api/x402/saas-monitor ($0.01 USDC on Base).';
 }
 
 function apiErrorMessage_(resp, settings) {
@@ -749,6 +801,11 @@ function apiErrorMessage_(resp, settings) {
     if (!detail && resp.body.message) detail = resp.body.message;
   }
   if (!detail && resp && resp.text) detail = String(resp.text).slice(0, 200);
+  if (code === 'gateway_secret_required') {
+    return 'The saas-monitor hub routes are gateway-only (Smart Data API v1.8.4): a direct call without the gateway secret returns HTTP 401 gateway_secret_required. ' +
+      'Use the RapidAPI or API.market gateway URL with your key (Settings!B3 = RapidAPI or API.market, key in Settings!B2), ' +
+      'or pay per call at https://hub.celldc.top/apps/smart-data-api/x402/saas-monitor ($0.01 USDC on Base).';
+  }
   if (resp.code === 401 || resp.code === 403) {
     return 'API key rejected (HTTP ' + resp.code + '). Check the key for ' + provider.label +
       ' in Settings!B2 or save it again via 🔑 Save API key privately… — ' + detail;

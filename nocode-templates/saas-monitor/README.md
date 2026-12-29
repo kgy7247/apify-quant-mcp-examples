@@ -12,8 +12,9 @@ pricing-and-changelog watchtower:
   sends them back as `previousHash` / `previousChangelogHash`, so the API reports whether pricing or
   the changelog changed. Every detected change is appended to a **Changes** sheet (old hash → new
   hash) and, optionally, posted to a **Slack incoming webhook**. Optional **Plans** and
-  **Changelog** tabs list every tier and changelog item. Includes a **free sample test mode**
-  (no API key).
+  **Changelog** tabs list every tier and changelog item. Includes a **sample test mode** that
+  calls your marketplace gateway's `/v1/saas-monitor/sample` path with your key (the hub is
+  gateway-only — see below).
 - **`n8n-saas-monitor-workflow.json`** — n8n. **Manual / Schedule / Webhook** trigger → Config →
   Read previous hashes (Google Sheets) → Prepare targets → HTTP Request (one call per domain) →
   Clean fields + change detection → Google Sheets → **Slack digest**. Splits `Last good ... hash`
@@ -25,12 +26,13 @@ auto-discovered pricing page, an auto-discovered changelog page with its RSS/Ato
 `/llms.txt`. No login, cookie, headless browser or API key is used.
 
 > The same API is sold on **RapidAPI** and **API.market** (below). A free plan gives you
-> **100 calls/month**, and **one call monitors one domain**. You can also call the public hub
-> directly with no key at all (the **Direct** option). A free sample endpoint needs no key:
-> `https://hub.celldc.top/apps/smart-data-api/v1/saas-monitor/sample` (fixed domain `linear.app`).
-> The feature shipped in Smart Data API **v1.7.0** (the live hub reports `version: 1.8.4`);
-> it is also **Apify Actor 16** (private queue) and the x402 alias `/x402/saas-monitor`
-> ($0.01 USDC on Base).
+> **100 calls/month**, and **one call monitors one domain**. The hub's `/v1/saas-monitor` and
+> `/v1/saas-monitor/sample` paths are **gateway-only since the 2026-12-29 guard expansion
+> (Smart Data API v1.8.4)**: a direct call without the gateway secret answers **HTTP 401
+> `gateway_secret_required`**, so use RapidAPI or API.market with your key (the `Direct` option was
+> removed). The feature shipped in Smart Data API **v1.7.0** (the live hub reports
+> `version: 1.8.4`); it is also **Apify Actor 16** (private queue) and the x402 alias
+> `/x402/saas-monitor` ($0.01 USDC on Base).
 
 ---
 
@@ -43,7 +45,7 @@ Pro $25 · Team $599 · Enterprise custom) is in the comparison column.
 | Column | Example (`linear.app`) | Meaning |
 | --- | --- | --- |
 | Domain | `linear.app` | What you typed in column A (`https://supabase.com/pricing` is trimmed to the host for the call; the typed text stays in column A) |
-| Status (n8n: Last run status) | OK | `OK`, `OK (changed)`, `OK (partial)`, `OK (partial, changed)`, `OK (free sample)` or `Error: <code>` |
+| Status (n8n: Last run status) | OK | `OK`, `OK (changed)`, `OK (partial)`, `OK (partial, changed)`, `OK (sample)` or `Error: <code>` |
 | Site title | Linear – Plan, build, and review software | Homepage `<title>` |
 | Pricing page | https://linear.app/pricing | Auto-discovered pricing page (`paths.pricing` → `/pricing` → `/plans` → `/price` → homepage pricing link) |
 | Plan count | 4 | Number of extracted plan tiers |
@@ -117,32 +119,42 @@ The templates also write three helper tabs:
 
 ## 1. Get an API key (2 minutes, free tier)
 
-Pick one route — the templates support all three, and you can switch any time in **Settings!B3**
-(Apps Script) or with the edits in the n8n sticky note.
+Pick **RapidAPI** or **API.market** — you can switch any time in **Settings!B3**
+(Apps Script) or with the edits in the n8n sticky note. (The Apps Script dropdown offers only
+RapidAPI and API.market — the `Direct` option was removed because the hub is gateway-only since
+Smart Data API v1.8.4; a sheet still set to `Direct` shows a clear gateway-only error without
+making the call.)
 
-| | RapidAPI | API.market | Direct (hub) |
+| | RapidAPI | API.market | Direct (hub) — gateway-only |
 | --- | --- | --- | --- |
 | Product | [SaaS Pricing & Changelog Monitor API](https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/saas-pricing-changelog-monitor-api) | [Smart Data API store](https://api.market/store/smart-data-api) · product slug `saas-monitor-api` | `https://hub.celldc.top/apps/smart-data-api` |
-| Free plan | free tier — 100 requests/month | Free Trial (see store) | no key, no signup |
+| Free plan | free tier — 100 requests/month | Free Trial (see store) | not open — 401 `gateway_secret_required` without the gateway secret |
 | Paid plans | listed on the product page | listed on the store page | — |
-| Key header | `x-rapidapi-key` (plus `x-rapidapi-host`) | `x-api-market-key` | — (no auth header) |
-| Gateway URL | `https://saas-pricing-changelog-monitor-api.p.rapidapi.com/v1/saas-monitor` | `https://prod.api.market/api/v1/smart-data-api/saas-monitor-api/v1/saas-monitor` | `https://hub.celldc.top/apps/smart-data-api/v1/saas-monitor` |
+| Key header | `x-rapidapi-key` (plus `x-rapidapi-host`) | `x-api-market-key` | `x-api-market-gateway-secret` or `X-RapidAPI-Proxy-Secret` (hub gateways only) |
+| Gateway URL | `https://saas-pricing-changelog-monitor-api.p.rapidapi.com/v1/saas-monitor` | `https://prod.api.market/api/v1/smart-data-api/saas-monitor-api/v1/saas-monitor` | `https://hub.celldc.top/apps/smart-data-api/v1/saas-monitor` (gateway-only — external callers use RapidAPI, API.market or x402) |
 
 **RapidAPI steps** — open the product page → *Subscribe to Test* → pick the free plan → copy your
 key from the API playground / *My Apps* (the `x-rapidapi-key` value).
 
 **API.market steps** — open the store → *SaaS Pricing & Changelog Monitor API* product → subscribe
 → copy your key (`x-api-market-key`). *(Live on API.market; the same API is also live on
-RapidAPI and on the public hub.)*
+RapidAPI and behind the hub gateway.)*
 
-**Direct steps** — nothing to sign up: pick `Direct` in **Settings!B3** (Apps Script) or set the
-n8n HTTP node's Authentication to *None* (edits below). The public hub answers keyless calls to
-`/v1/saas-monitor`; keep your list small and considerate (it is a phone node behind Cloudflare).
+**Direct steps** — **closed to external callers since 2026-12-29.** A direct call to
+`https://hub.celldc.top/apps/smart-data-api/v1/saas-monitor` (or `/sample`) without the gateway
+secret answers **HTTP 401 `gateway_secret_required`**. Pick **RapidAPI** or **API.market** in
+**Settings!B3** instead (a sheet still set to `Direct` shows a gateway-only error without making
+the call).
 
-> Want to see real output before subscribing? Run the **free sample test** in the Google Sheets
-> template (menu → 🧪 Free sample test (no API key)), or call the sample endpoint — fixed domain
-> `linear.app`, **0 calls**:
-> `https://hub.celldc.top/apps/smart-data-api/v1/saas-monitor/sample`
+> Want to see real output before subscribing? Run the **sample test** in the Google Sheets
+> template (menu → 🧪 Sample test (fixed linear.app)) — it calls your marketplace gateway's
+> `/v1/saas-monitor/sample` path with your key (a free-plan key is enough; a normal gateway
+> request that may count against your plan). The hub's own sample URL
+> `https://hub.celldc.top/apps/smart-data-api/v1/saas-monitor/sample` (fixed domain `linear.app`)
+> is gateway-only since Smart Data API v1.8.4: a direct call answers **HTTP 401
+> `gateway_secret_required`**. No key yet? Pay per call at
+> `https://hub.celldc.top/apps/smart-data-api/x402/saas-monitor` ($0.01 USDC on Base, needs an
+> x402-capable client).
 
 ---
 
@@ -154,13 +166,16 @@ n8n HTTP node's Authentication to *None* (edits below). The public hub answers k
 3. Reload the Google Sheet tab. A new menu **🧩 SaaS Monitor** appears next to *Help*.
 4. Menu **🧩 SaaS Monitor → 1. Set up sheets (first time)**. It creates five tabs:
    **Settings**, **Domains**, **Plans**, **Changelog**, **Changes**.
-5. Try it with no key first: **🧩 SaaS Monitor → 🧪 Free sample test (no API key)**.
-   One row (`linear.app`, fixed sample) lands in **Domains**, its 4 tiers in **Plans**, its 5
-   changelog items in **Changelog**. This uses 0 API calls and stores the sample hashes as the
-   baseline for `linear.app`.
-6. Paste your API key into **Settings!B2** (the yellow cell) and pick **RapidAPI**, **API.market**
-   or **Direct** in **Settings!B3**. *(Optional, safer: menu → 🔑 Save API key privately… — the
-   key is kept in this script's Properties, not in the sheet. Not needed for Direct.)*
+5. *(Preview first? After pasting your key in step 6, menu **🧩 SaaS Monitor → 🧪 Sample test
+   (fixed linear.app)** calls the selected marketplace gateway's `/v1/saas-monitor/sample` path
+   with your key — a normal gateway request that may count on your plan. One row (`linear.app`,
+   fixed sample) lands in **Domains**, its 4 tiers in **Plans**, its 5 changelog items in
+   **Changelog**, and the sample hashes are stored as the baseline for `linear.app`. The hub's own
+   sample URL is gateway-only: HTTP 401 `gateway_secret_required`.)*
+6. Paste your API key into **Settings!B2** (the yellow cell) and pick **RapidAPI** or
+   **API.market** in **Settings!B3** — a key is required for every call, the sample included
+   (the hub is gateway-only since Smart Data API v1.8.4). *(Optional, safer: menu → 🔑 Save API
+   key privately… — the key is kept in this script's Properties, not in the sheet.)*
 7. Type competitor SaaS domains in **Domains**, column A — one per row. These forms work:
    - `linear.app`, `supabase.com`, `posthog.com` — bare hostname
    - `https://supabase.com/pricing` — a URL is trimmed to its host (`supabase.com`) for the call
@@ -181,8 +196,8 @@ menu → **Assign script** → `runSaasMonitor`. Click the button to run.
 
 | Cell | Default | What it does |
 | --- | --- | --- |
-| B2 | *(empty)* | API key — RapidAPI `x-rapidapi-key` or API.market `x-api-market-key` (not needed for Direct) |
-| B3 | RapidAPI | Marketplace dropdown: `RapidAPI`, `API.market` or `Direct` (hub, no key) |
+| B2 | *(empty)* | API key — RapidAPI `x-rapidapi-key` or API.market `x-api-market-key` (required — the hub is gateway-only) |
+| B3 | RapidAPI | Marketplace dropdown: `RapidAPI` or `API.market` (the `Direct` hub option was removed — gateway-only since v1.8.4) |
 | B4 | TRUE | Include pricing (`includePricing`): pricing page, tiers, prices, billing hints, `pricingHash` |
 | B5 | TRUE | Include changelog (`includeChangelog`): changelog page, RSS/Atom feed, latest items, `changelogHash` |
 | B6 | TRUE | Include `/llms.txt` (`includeLlmstxt`) |
@@ -285,11 +300,12 @@ The workflow compares every response against the stored **last good** hash. A fa
    your API.market key.
 3. Delete the `x-rapidapi-host` header parameter from the HTTP Request node.
 
-**Using the Direct hub (no key)** — three edits:
-
-1. HTTP Request URL → `https://hub.celldc.top/apps/smart-data-api/v1/saas-monitor`
-2. In the **SaaS Monitor** node set **Authentication → None** (no credential).
-3. Delete the `x-rapidapi-host` header parameter from the HTTP Request node.
+**Using the Direct hub** — no longer open to external callers: since the 2026-12-29 guard
+expansion (Smart Data API v1.8.4) `/v1/saas-monitor` and `/v1/saas-monitor/sample` on
+`hub.celldc.top` need the gateway secret header (`x-api-market-gateway-secret`, or RapidAPI's
+`X-RapidAPI-Proxy-Secret`); without it the hub returns **HTTP 401 `gateway_secret_required`**.
+Use the RapidAPI or API.market gateway URL above, or the x402 alias
+`https://hub.celldc.top/apps/smart-data-api/x402/saas-monitor` ($0.01/call).
 
 **Note:** the workflow sends one HTTP request per domain. The HTTP node is set to *Never Error*
 and **Clean fields** converts a failed call (e.g. 401 invalid key, 429 quota, 400 `blocked_host`,
@@ -326,22 +342,19 @@ Full OpenAPI: `https://hub.celldc.top/apps/smart-data-api/openapi.json`
 `POST` takes the same options as a JSON body, e.g.
 `{"domain":"supabase.com","previousHash":"<64-hex>","previousChangelogHash":"<64-hex>","maxChangelogItems":3}`.
 
-**Example (free sample, no key needed):**
+**Sample and Direct hub calls are gateway-only (since Smart Data API v1.8.4, 2026-12-29 guard
+expansion).** `/v1/saas-monitor` and `/v1/saas-monitor/sample` answer **HTTP 401
+`gateway_secret_required`** without the gateway secret header (`x-api-market-gateway-secret` for
+API.market, `X-RapidAPI-Proxy-Secret` for RapidAPI) — so external callers use the API.market or
+RapidAPI gateway URL (sample path: `…/v1/saas-monitor/sample` with your `x-api-market-key`), or
+the x402 route below. A direct hub call looks like this:
 
 ```bash
-# fixed domain linear.app, sample=true, costs 0 calls
+# fixed domain linear.app — → 401 gateway_secret_required without the gateway secret
 curl -s 'https://hub.celldc.top/apps/smart-data-api/v1/saas-monitor/sample'
-```
-
-**Direct hub (no key — same as Settings → Direct):**
-
-```bash
+# → 401 gateway_secret_required without the gateway secret
 curl -s 'https://hub.celldc.top/apps/smart-data-api/v1/saas-monitor?domain=supabase.com&maxChangelogItems=5'
-```
-
-**Change detection (Direct hub — pass the hashes from a previous call):**
-
-```bash
+# change detection: pass the hashes from a previous call (→ 401 without the gateway secret)
 curl -s 'https://hub.celldc.top/apps/smart-data-api/v1/saas-monitor?domain=linear.app&previousHash=ea8dd41a87936323800b14c9ff62903a59f22059d77ffd51bb6b35b5d0688540&previousChangelogHash=0b66230c5a7e86ea77a8dd1692734afa815faa6ba0533aae11cd7f39cd7a1215&maxChangelogItems=5'
 # → pricing.changed false, changelog.changed false (same hashes)
 ```
@@ -471,7 +484,8 @@ templates don't store it).
 
 | Symptom | Fix |
 | --- | --- |
-| `API key rejected (HTTP 401)` | Wrong key or wrong **Marketplace** selected in Settings!B3. RapidAPI keys go with RapidAPI, API.market keys with API.market, and Direct needs no key. Make sure you subscribed (free plan is enough) |
+| `API key rejected (HTTP 401)` | Wrong key or wrong **Marketplace** selected in Settings!B3. RapidAPI keys go with RapidAPI, API.market keys with API.market. Make sure you subscribed (free plan is enough) |
+| `HTTP 401 gateway_secret_required` | A direct hub call without the gateway secret. The hub is gateway-only since Smart Data API v1.8.4 — pick **RapidAPI** or **API.market** in Settings!B3 and use your key (or pay per call at `https://hub.celldc.top/apps/smart-data-api/x402/saas-monitor`, $0.01). A sheet still set to `Direct` shows this error; switch Settings!B3 to RapidAPI or API.market |
 | `Rate limit or monthly quota reached (HTTP 429)` | You used the plan's monthly calls (free = 100). Wait for the reset or upgrade |
 | `Error: blocked_host` | The API only accepts public hostnames — no IP addresses, `localhost`, `a..b` or `.local` / `.internal` names. Fix the domain in column A |
 | `Error: invalid_domain` (Apps Script) | Same as above — the script catches it before spending a call |
@@ -494,13 +508,13 @@ templates don't store it).
 
 | File | What it is |
 | --- | --- |
-| [`google-sheets-apps-script.gs`](google-sheets-apps-script.gs) | Google Sheets Apps Script (menu: setup, run, free sample test, private key, clear) |
+| [`google-sheets-apps-script.gs`](google-sheets-apps-script.gs) | Google Sheets Apps Script (menu: setup, run, sample test, private key, clear) |
 | [`n8n-saas-monitor-workflow.json`](n8n-saas-monitor-workflow.json) | Importable n8n workflow (Manual / Schedule / Webhook → Config → Read previous hashes → Prepare targets → HTTP Request → Clean fields → Google Sheets → Slack) |
 | [`README.md`](README.md) | This guide |
 
 Nothing secret is stored in these files: the Apps Script reads the key from your own sheet or
-Script Properties, and the n8n workflow uses an n8n credential (or no credential at all for
-Direct).
+Script Properties, and the n8n workflow uses an n8n credential (the hub's `Direct` mode is
+gateway-only now, so use the RapidAPI or API.market credential).
 
 ## Related
 
@@ -510,7 +524,7 @@ Direct).
   pay-per-call alias at `/x402/saas-monitor` ($0.01).
 - RapidAPI: <https://rapidapi.com/%EA%B9%80%EA%B1%B4%EC%97%BD/api/saas-pricing-changelog-monitor-api>
 - API.market: <https://api.market/store/smart-data-api> (product slug `saas-monitor-api` — Live)
-- Free sample (no key): `https://hub.celldc.top/apps/smart-data-api/v1/saas-monitor/sample`
+- Free sample (gateway-only since 2026-12-29 — 401 `gateway_secret_required` without the gateway secret): `https://hub.celldc.top/apps/smart-data-api/v1/saas-monitor/sample`
 - Apify Actor 16 (private queue)
 - More no-code templates: [`nocode-templates/`](../README.md) — Shopify Store Spy, ATS Job Signals,
   US Market SEC & Macro Feed, B2B Domain Enrichment & Tech-Stack Spy, AI Agent Web Reader &
