@@ -124,8 +124,8 @@ strategy loop, n8n, Claude Desktop, Cursor, or any other MCP client.
 | 1 | [crypto-futures-squeeze-scanner](https://apify.com/kgy7247/crypto-futures-squeeze-scanner) | one symbol × exchange: Bollinger squeeze percentile (Bollinger / volatility squeeze scanner), funding rate + APR, open interest & 24h OI change, ATR, Donchian breakout | $0.001 start + **$0.015 / row** (min cap $0.02) | live |
 | 2 | [naver-place-scraper](https://apify.com/kgy7247/naver-place-scraper) | one business from a 네이버 플레이스 / 네이버 지도 (Naver Place / Naver Map) search: name, category, road & lot address, phone, visitor & blog review counts, rating, GPS, booking link | $0.001 start + **$0.005 / row** (min cap $0.01) | live |
 | 3 | [hyperliquid-whale-funding-scanner](https://apify.com/kgy7247/hyperliquid-whale-funding-scanner) | `whale_position` (a leaderboard wallet's open position), `market_funding` (Hyperliquid funding rate, APR vs Binance / Bybit + arb spread), `whale_consensus` | $0.001 start + **$0.015 / row** (min cap $0.03) | live |
-| 4 | [dexscreener-momentum-rug-scanner](https://apify.com/kgy7247/dexscreener-momentum-rug-scanner) | one DEX pair (DexScreener new pairs, boosts or token search): price, liquidity, volume windows, buy/sell flow, pair age, boosts and a 0–100 **rug-risk score** with per-factor evidence | $0.001 start + **$0.02 / row** (min cap $0.03) | live |
-| 5 | [crypto-liquidation-cluster-scanner](https://apify.com/kgy7247/crypto-liquidation-cluster-scanner) | crash-zone row (liquidation map / liquidation heatmap alternative): `liquidation_summary` (incl. `liquidationPctOfOpenInterest`, long / short — liquidation USD as % of open interest), `liquidation_cluster` (estimated/confirmed liquidation zones), `exchange_liquidation`, `liquidation_print` | $0.001 start + **$0.02 / row** (min cap $0.03) | live |
+| 4 | [dexscreener-momentum-rug-scanner](https://apify.com/kgy7247/dexscreener-momentum-rug-scanner) | one DEX pair (DexScreener new pairs, boosts or token search): price, liquidity, volume windows, buy/sell flow, pair age, boosts and a 0–100 **rug-risk score** with per-factor evidence | $0.001 start + **$0.005 / row** (min cap $0.01) | live |
+| 5 | [crypto-liquidation-cluster-scanner](https://apify.com/kgy7247/crypto-liquidation-cluster-scanner) | crash-zone row (liquidation map / liquidation heatmap alternative): `liquidation_summary` (incl. `liquidationPctOfOpenInterest`, long / short — liquidation USD as % of open interest), `liquidation_cluster` (estimated/confirmed liquidation zones), `exchange_liquidation`, `liquidation_print` | $0.001 start + **$0.01 / row** (min cap $0.02) | live |
 | 6 | `kgy7247/sec-form4-insider-trading-feed` | one SEC Form 4 line: insider, role, code, shares, price, value, 10b5-1 flag, lateness, signal score — plus `insider_cluster` rows | $0.001 start + **$0.005 / row** | not listed — live on RapidAPI `/v1/sec-form4` and x402 `/x402/sec-form4` |
 | 7 | `kgy7247/polymarket-kalshi-arb-scanner` | one matched Polymarket × Kalshi pair: 0–100 match confidence, the hedge side, gross and net spread after fees, liquidity and both market links — plus `unmatched_market` rows | $0.001 start + **$0.003 / row** | not listed — not hosted (Polymarket blocked from the phone node) |
 | 8 | `kgy7247/macro-economic-calendar-guard` | one release: `minutesUntil`, a ±N-minute High-impact risk window, `PAUSE_NEW_ENTRIES` / `CAUTION` / `NORMAL`, beat/miss surprise — plus a `surprise_index` row per currency | $0.001 start + **$0.0015 / row** | not listed — live on RapidAPI `/v1/macro-calendar` and x402 `/x402/macro-calendar` |
@@ -138,9 +138,11 @@ All twelve are pay-per-event Actors: you pay for the rows you actually receive. 
 nothing costs only the start event, and symbols an exchange cannot serve are not charged.
 
 > **Prices of Actors 1–5 (Apify Store, public).** Per-row prices shown above are the live Apify
-> Store rates set on **2026-12-23** (start event $0.001 on every listing). "min cap" is Apify's
-> `minimalMaxTotalChargeUsd` — the lowest `maxTotalChargeUsd` / `--max-charge` the Actor accepts
-> (Actor 1 $0.02; Actors 3, 4, 5 $0.03; Actor 2 `naver-place-scraper` $0.01). Check the live listing
+> Store rates: Actors 1–3 are at the rates set on **2026-12-23**, and Actors 4–5 were cut on
+> **2026-12-31** (Actor 4 $0.02 → $0.005 / row, Actor 5 $0.02 → $0.01 / row; start event $0.001 on
+> every listing). "min cap" is Apify's `minimalMaxTotalChargeUsd` — the lowest `maxTotalChargeUsd`
+> / `--max-charge` the Actor accepts (Actor 1 $0.02; Actor 2 `naver-place-scraper` $0.01; Actor 3
+> $0.03; Actor 4 $0.01; Actor 5 $0.02). Check the live listing
 > or `https://api.apify.com/v2/acts/kgy7247~<slug>` before budgeting a large run.
 
 > **Status of 6–12.** Actors **1–5** are public on the Apify Store. Actors **6–12** are built and
@@ -233,14 +235,16 @@ partial result cut at the 24-second budget, shown with `warnings`.
 ### How the per-row prices compare
 
 Per-row prices of the public Actors (1–5) were raised on **2026-12-23** to match what one scored
-row contains (formula results, not a raw scrape); the start event stays $0.001. The competitor
-column is a typical listing on Apify Store, not a live quote — check the listing before comparing.
+row contains (formula results, not a raw scrape), then Actors 4–5 were cut on **2026-12-31** to
+$0.005 and $0.01 per row to close the price gap with competing scrapers; the start event stays
+$0.001. The competitor column is a typical listing on Apify Store, not a live quote — check the
+listing before comparing.
 
 | Market | This repo | Typical competitors on Apify Store |
 | --- | --- | --- |
 | Crypto futures squeeze (1) | $0.015 / row | funding/OI feeds are mostly subscription APIs |
-| DexScreener pairs (4) | $0.02 / row | $0.0015–$0.005 / row for raw scrapers (+ $0.005–$0.05 start) |
-| Liquidation clusters (5) | $0.02 / row | ~$0.005–$0.01 / row (Coinglass-style) |
+| DexScreener pairs (4) | $0.005 / row | $0.0015–$0.005 / row for raw scrapers (+ $0.005–$0.05 start) |
+| Liquidation clusters (5) | $0.01 / row | ~$0.005–$0.01 / row (Coinglass-style) |
 | SEC Form 4 | $0.005 / row | $0.025 / row |
 | Hyperliquid whales (3) | $0.015 / row | few direct equivalents — most whale feeds are subscription products |
 | Prediction-market pairs (7) | $0.003 / row | prediction-market data is usually subscription-only or venue-specific |
@@ -260,8 +264,8 @@ today through the RapidAPI free tier (100 requests/month) or x402 instead:
    | --- | --- | --- |
    | 1 — futures squeeze | ~330 rows | ~33 runs of 10 symbols |
    | 3 — Hyperliquid whales | ~330 rows | ~11 whale snapshots (30 rows each) |
-   | 4 — DexScreener | ~250 rows | 10 runs of 25 pairs |
-   | 5 — liquidation clusters | ~250 rows | ~25 single-coin liquidation maps |
+   | 4 — DexScreener | ~975 rows | ~39 runs of 25 pairs |
+   | 5 — liquidation clusters | ~490 rows | ~49 single-coin liquidation maps |
    | 6 — SEC Form 4 | ~1,000 rows | ~20 market-wide scans |
    | 7 — prediction-market arb | ~1,600 rows | ~60 runs of 20 pairs |
    | 8 — macro calendar guard | ~3,300 rows | ~40 default weeks (≈ 80 rows each) |
@@ -304,12 +308,12 @@ today through the RapidAPI free tier (100 requests/month) or x402 instead:
    sized to cover its default input at the current per-row price:
 
    ```bash
-   python3 examples/05_liquidation_clusters.py --max-charge 0.70   # ~30 rows × $0.02 + $0.001 start
+   python3 examples/05_liquidation_clusters.py --max-charge 0.25   # ~24 rows × $0.01 + $0.001 start (default 21-row run ≈ $0.21)
    ```
 
-   A cap below the Actor's minimum (`minimalMaxTotalChargeUsd`: $0.02 for Actor 1, $0.03 for
-   Actors 3–5) is rejected by the API, so start from the script default and lower it only to the
-   number of rows you actually want.
+   A cap below the Actor's minimum (`minimalMaxTotalChargeUsd`: $0.02 for Actor 1, $0.01 for
+   Actor 2, $0.03 for Actor 3, $0.01 for Actor 4, $0.02 for Actor 5) is rejected by the API, so
+   start from the script default and lower it only to the number of rows you actually want.
 
 ### Sharing your own inputs
 
@@ -479,9 +483,9 @@ Prompts that work as-is:
 
 Two things to tell the agent (or set yourself) when you care about spend:
 
-- **Cost cap** — `callOptions.maxTotalChargeUsd` on an MCP run (e.g. `0.60`) works exactly like
-  `--max-charge` in the Python examples. Public Actors 1–5 bill $0.015–$0.02 per row, so a $0.05
-  cap only buys 2–3 rows; multiply the row limit you expect by the per-row price, then round up.
+- **Cost cap** — `callOptions.maxTotalChargeUsd` on an MCP run (e.g. `0.15`) works exactly like
+  `--max-charge` in the Python examples. Public Actors 1–5 bill $0.005–$0.015 per row, so a $0.05
+  cap only buys 3–9 rows; multiply the row limit you expect by the per-row price, then round up.
 - **Row limits** — ask for a small `limit` / `whaleLimit` / `clusterLimit` first; the defaults are
   sized for a useful picture, not for a cheap test.
 
@@ -516,7 +520,7 @@ from apify_client import ApifyClient
 client = ApifyClient(os.environ["APIFY_TOKEN"])
 run = client.actor("kgy7247/dexscreener-momentum-rug-scanner").call(
     run_input={"mode": "new_pairs", "chains": ["solana"], "maxPairAgeHours": 6},
-    max_total_charge_usd=0.60,
+    max_total_charge_usd=0.15,
 )
 rows = list(client.dataset(run.default_dataset_id).iterate_items())
 ```
